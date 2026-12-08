@@ -9,6 +9,7 @@ let lastOpen = 0;
 
 export const openNow: Feature = {
   id: 'open-now',
+  slot: 'chips',
   filter(rows) {
     const open = rows.filter((r) => r.hours?.state === 'open');
     lastOpen = open.length;

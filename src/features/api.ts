@@ -17,7 +17,9 @@ export type Feature = {
   id: string;
   /** Narrow the list after the category chips. Features run in the order of index.ts. */
   filter?: (rows: Row[], ctx: FeatureCtx) => Row[];
-  /** Buttons for the row under the category chips. Give each `data-feature="<id>"`. */
+  /** Where the tool buttons go: at the start of the category chips, or in a row of their own under them (the default). */
+  slot?: 'chips' | 'below';
+  /** Tool buttons. Give each `data-feature="<id>"`. */
   tools?: (ctx: FeatureCtx) => string;
   /** A tap on one of this feature's tool buttons. */
   onTool?: (button: HTMLElement, ctx: FeatureCtx) => void;

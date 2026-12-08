@@ -8,7 +8,7 @@ test('open now (src/features/open-now.ts): the switch keeps only open places, an
   await openAt(page);
   const all = await rows(page);
   const open = all.filter((r) => r.open === 'open');
-  const chip = page.locator('#tools .open-now');
+  const chip = page.locator('.open-now');
   await expect(chip.locator('em')).toHaveText(String(open.length));
   await chip.click();
   await expect(page.locator('#count')).toHaveText(String(open.length));

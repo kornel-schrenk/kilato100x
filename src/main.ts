@@ -83,11 +83,12 @@ document.body.innerHTML = `
     </div>
     <div class="results" id="results" hidden>
       <div class="summary">
-        <div class="count"><b id="count">0</b><span id="count-label"></span></div>
+        <b class="count" id="count">0</b>
         <div class="order" role="radiogroup">
           <button type="button" role="radio" data-order="nearest"></button>
           <button type="button" role="radio" data-order="relevant"></button>
         </div>
+        <p class="caption" id="count-label"></p>
       </div>
       <div class="chips" id="chips" role="group"></div>
       <div class="chips tools" id="tools" role="group" hidden></div>
@@ -164,12 +165,16 @@ function enterResults() {
   map.invalidateSize({ pan: false });
 }
 
+// The map draws with the same colours as the page: read once from the CSS tokens in styles.css.
+const css = getComputedStyle(document.documentElement);
+const TOKEN = Object.fromEntries(['teal', 'sun', 'panel', 'ink'].map((k) => [k, css.getPropertyValue(`--${k}`).trim()])) as Record<'teal' | 'sun' | 'panel' | 'ink', string>;
+
 const meIcon = L.divIcon({ className: 'me', html: '<i></i><b></b>', iconSize: [28, 28], iconAnchor: [14, 14] });
 
 function drawMap() {
   const c = state.center;
   if (!c) return;
-  if (!ring) ring = L.circle([c.lat, c.lon], { radius: RADIUS_M, interactive: false, color: '#1B6F78', weight: 3, dashArray: '2 9', lineCap: 'round', fillColor: '#F28F3B', fillOpacity: 0.07 }).addTo(map);
+  if (!ring) ring = L.circle([c.lat, c.lon], { radius: RADIUS_M, interactive: false, color: TOKEN.teal, weight: 3, dashArray: '2 9', lineCap: 'round', fillColor: TOKEN.sun, fillOpacity: 0.07 }).addTo(map);
   else ring.setLatLng([c.lat, c.lon]);
   if (state.mode === 'gps' && state.lastFix) {
     if (!meMarker) meMarker = L.marker([state.lastFix.lat, state.lastFix.lon], { icon: meIcon, interactive: false, keyboard: false }).addTo(map);
@@ -189,14 +194,14 @@ function drawMap() {
     const sel = p.id === state.selected;
     let m = markers.get(p.id);
     if (!m) {
-      m = L.circleMarker([p.lat, p.lon], { renderer: dots, radius: 5, weight: 1.5, color: '#FFF6E3', fillColor: CATEGORY_COLOR[p.cat], fillOpacity: 1 });
+      m = L.circleMarker([p.lat, p.lon], { renderer: dots, radius: 5, weight: 1.5, color: TOKEN.panel, fillColor: CATEGORY_COLOR[p.cat], fillOpacity: 1 });
       m.on('click', () => select(p.id, true));
       m.addTo(markerLayer);
       markers.set(p.id, m);
     }
     const big = i < featured;
-    if (sel) m.setStyle({ radius: 11, weight: 4, color: '#14213D', fillOpacity: 1 });
-    else if (big) m.setStyle({ radius: hasWiki(p) ? 6.5 : 5, weight: 1.5, color: '#FFF6E3', fillOpacity: 1 });
+    if (sel) m.setStyle({ radius: 11, weight: 4, color: TOKEN.ink, fillOpacity: 1 });
+    else if (big) m.setStyle({ radius: hasWiki(p) ? 6.5 : 5, weight: 1.5, color: TOKEN.panel, fillOpacity: 1 });
     else m.setStyle({ radius: 2.2, weight: 0, fillOpacity: 0.75 });
   });
   // Drawing order: small dots at the back, then the top of the list from the last to the first, then the chosen place.
@@ -312,7 +317,7 @@ function withFeatures(rows: Row[]): Row[] {
 
 function renderTools() {
   const tools = $('#tools');
-  const html = FEATURES.map((f) => f.tools?.(featureCtx) ?? '').join('');
+  const html = FEATURES.filter((f) => f.slot !== 'chips').map((f) => f.tools?.(featureCtx) ?? '').join('');
   tools.innerHTML = html;
   tools.hidden = !html || state.outside;
 }
@@ -340,7 +345,7 @@ function renderResults() {
   const notice = $('#notice');
   enterResults();
   $('#count').textContent = String(state.rows.length);
-  $('#count-label').textContent = `${s.places(state.rows.length).replace(/^\d+\s*/, '')} · ${state.mode === 'gps' ? s.within : s.within.replace(/ of you| körülötted/, '').replace('Körülötted 1', '1')}`;
+  $('#count-label').textContent = s.caption(state.rows.length, state.mode === 'gps');
   if (state.outside) {
     notice.hidden = false;
     notice.innerHTML = `${esc(s.outside)} <button type="button" class="pill" id="btn-deak">${esc(s.outsideAction)}</button>`;
@@ -365,7 +370,8 @@ function renderChips() {
   const s = t();
   const chips = $('#chips');
   const all = `<button type="button" class="chip${state.active.size ? '' : ' on'}" data-cat="" aria-pressed="${!state.active.size}">${esc(s.all)}</button>`;
-  chips.innerHTML = all + CATEGORIES.map((c) => {
+  const lead = FEATURES.filter((f) => f.slot === 'chips').map((f) => f.tools?.(featureCtx) ?? '').join('');
+  chips.innerHTML = (lead ? `${lead}<span class="chip-sep" aria-hidden="true"></span>` : '') + all + CATEGORIES.map((c) => {
     const on = state.active.has(c);
     const n = state.counts[c] ?? 0;
     return `<button type="button" class="chip${on ? ' on' : ''}${n ? '' : ' zero'}" data-cat="${c}" aria-pressed="${on}" style="--cat:${CATEGORY_COLOR[c]}">${categoryIcon(c, 16)}<span>${esc(s.categories[c])}</span><em>${n}</em></button>`;
@@ -653,6 +659,8 @@ $('#search-results').addEventListener('click', (e) => {
   state.selected = b.dataset.id!;
 });
 $('#chips').addEventListener('click', (e) => {
+  const tool = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
+  if (tool) { FEATURES.find((f) => f.id === tool.dataset.feature)?.onTool?.(tool, featureCtx); return; }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cat]');
   if (!b) return;
   const c = b.dataset.cat as Category | '';
