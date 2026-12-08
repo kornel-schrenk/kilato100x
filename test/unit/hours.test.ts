@@ -89,6 +89,7 @@ const CASES: Case[] = [
   // 49-51: a month range across the year end to its last day, two months listed, a colon after the months
   ['Nov-Jan 10:00-16:00', '2027-01-31 12:00', 'open', { until: '16:00' }],
   ['Dec,Jan 10:00-12:00', '2027-01-15 11:00', 'open', { until: '12:00' }],
+  ['Dec,Jan 10:00-12:00', '2026-12-15 15:00', 'closed'], // the listed months share the times; December is not open all day
   ['Oct-Apr: Mo-Fr 10:00-12:00', '2026-12-08 11:00', 'open', { until: '12:00' }],
   ['Mo-Su 08:00-20:00; Dec: PH off', '2026-12-25 12:00', 'closed'],
   // 53-55: always open with a day off, closed for good, and a span that comes back to its start is a whole day

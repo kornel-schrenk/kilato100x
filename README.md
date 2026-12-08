@@ -46,6 +46,13 @@ npm run test:e2e    # browser tests on a production build, with recorded data an
 The browser tests never use live services. Data comes from `test/fixtures/` and map tiles from a local image. A
 request to any other host fails the test. Once per machine, run `npx playwright install chromium`.
 
+The nearby list also has a property check. `node verify/nearby-check.mjs` runs the page's own list steps
+(`src/core/listing.ts`) through every state of a small model: 4 positions, 9 places, 3 categories, 2 orders and 4
+clock times. It checks that the list holds exactly the places within 1,000 m and that both orders hold. It also
+checks the scores against `docs/spec.md` and that "open" shows only when the hours give it. `verify/ledger.tsv`
+lists each property with the command that checks it. `verify/mutation/` holds the reports of planted defects, so you
+can see which ones each check catches.
+
 ## Publish it on GitHub Pages
 
 1. Push the repository to GitHub.
