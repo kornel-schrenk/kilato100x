@@ -167,11 +167,16 @@ a { color: var(--teal); }
 .order button { border: 0; background: none; border-radius: var(--r-pill); min-height: var(--tap); padding: 0 var(--s3); font: 600 var(--t-body)/1 var(--display); letter-spacing: 0.02em; color: var(--ink); }
 .order button.on { background: var(--ink); color: var(--panel); }
 
-.chips { display: flex; align-items: center; gap: var(--s2); overflow-x: auto; padding: var(--s2) var(--s4) var(--s3); scrollbar-width: none; scroll-padding: var(--s4); overscroll-behavior-x: contain; }
-/* One row per chip group at every size. The far edge fades while there is more to scroll to (set from main.ts). */
+.chips { display: flex; align-items: center; gap: var(--s2); overflow-x: auto; padding: var(--s2) var(--s4) var(--s3); scrollbar-width: none; scroll-padding: 0 var(--s4); overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+.chips .chip { scroll-snap-align: start; }
+.lead-tools + .chips { scroll-padding-left: var(--s3); }
+/* One row per chip group at every size. Chips snap to their start, so none sits half hidden at the start of the row;
+   the far edge fades while there is more to scroll to (set from main.ts). */
 .chips.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
-.chips.more-left { -webkit-mask-image: linear-gradient(to right, transparent, #000 24px); mask-image: linear-gradient(to right, transparent, #000 24px); }
-.chips.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+/* Beside the pinned Open now, the row's left padding is masked, so a chip scrolled past never shows a sliver by the divider. */
+.lead-tools + .chips { -webkit-mask-image: linear-gradient(to right, transparent var(--s3), #000 var(--s3)); mask-image: linear-gradient(to right, transparent var(--s3), #000 var(--s3)); }
+.lead-tools + .chips.more-right { -webkit-mask-image: linear-gradient(to right, transparent var(--s3), #000 var(--s3), #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, transparent var(--s3), #000 var(--s3), #000 calc(100% - 24px), transparent); }
+
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); border-radius: var(--r-m);
@@ -190,7 +195,6 @@ a { color: var(--teal); }
 .lead-tools { flex: none; position: relative; display: flex; gap: var(--s2); padding: var(--s2) var(--s3) var(--s3) var(--s4); margin-right: calc(-1 * var(--s2)); }
 .lead-tools::after { content: ''; position: absolute; right: 0; top: calc(var(--s2) + (var(--tap) - 28px) / 2); width: 2px; height: 28px; border-radius: 1px; background: var(--line); }
 .lead-tools + .chips { padding-left: var(--s3); }
-@media (max-width: 399px) { .lead-tools .chip em { display: none; } } /* on the narrowest phones the categories need the room; the count above says how many are open */
 
 .notice { margin: var(--s2) var(--s4); padding: var(--s3) var(--s4); background: var(--panel); border-left: 5px solid var(--sun); border-radius: var(--r-s); color: var(--ink); }
 .notice .pill { margin-top: var(--s2); }
@@ -232,12 +236,15 @@ a { color: var(--teal); }
 /* ---------- detail sheet ---------- */
 
 .sheet {
-  position: fixed; z-index: 1200; left: 0; right: 0; bottom: 0; max-height: 62dvh; overflow-y: auto;
+  position: fixed; z-index: 1200; left: 0; right: 0; bottom: 0; max-height: 62dvh; overflow: hidden;
+  display: flex; flex-direction: column;
   background: var(--panel); border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: var(--sh-sheet);
-  padding: var(--s4) calc(var(--s4) + var(--safe-r)) calc(var(--s5) + var(--safe-b)) calc(var(--s4) + var(--safe-l));
   border-top: 8px solid var(--cat);
   animation: rise var(--move) var(--ease);
 }
+/* The title row and the close button stay at the top of the sheet; only the body under them scrolls. */
+.sheet-head { flex: none; padding: var(--s4) calc(var(--s4) + var(--safe-r)) var(--s1) calc(var(--s4) + var(--safe-l)); }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s2) calc(var(--s4) + var(--safe-r)) calc(var(--s5) + var(--safe-b)) calc(var(--s4) + var(--safe-l)); }
 @keyframes rise { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet-head { display: flex; gap: var(--s3); align-items: flex-start; }
 .sheet-head .txt { flex: 1; }
@@ -245,7 +252,6 @@ a { color: var(--teal); }
 .sheet-head p { margin: 2px 0 0; }
 .sheet-head .kind { color: var(--mute); }
 .sheet .round { box-shadow: none; background: var(--bg); flex: none; }
-.sheet-body { padding-top: var(--s2); }
 .facts { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: var(--s1) 0 var(--s2); }
 .dist-line { margin: 0; }
 .dist-line b { font: 800 var(--t-hero)/1 var(--display); }
@@ -253,7 +259,8 @@ a { color: var(--teal); }
 /* Under 5 m the distance is a word, not a number: set in the small caps of the label face, never the numeral size. */
 .dist b.word, .dist-line b.word { font: 800 var(--t-small)/1.4 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
 .sheet .hours { font-size: var(--t-lead); margin: 0; }
-.raw { margin: var(--s2) 0 0; color: var(--mute); }
+.raw { margin: 0; color: var(--mute); }
+.raw[open] { margin-bottom: var(--s2); }
 .raw summary { cursor: pointer; min-height: var(--tap); display: inline-flex; align-items: center; gap: var(--s1); list-style: none; color: var(--teal); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .raw summary::-webkit-details-marker { display: none; }
 .raw summary::after { content: ''; width: 7px; height: 7px; margin-left: var(--s1); border: solid currentColor; border-width: 0 2.4px 2.4px 0; transform: rotate(45deg) translateY(-2px); transition: transform var(--quick) var(--ease); }
@@ -345,9 +352,23 @@ a { color: var(--teal); }
 @media (orientation: landscape) and (max-height: 560px) {
   .caption { display: none; }
   .count { font-size: var(--t-title); }
+  .count::after { content: ' ' attr(data-unit); font: 600 var(--t-body)/1 var(--display); color: var(--mute); letter-spacing: 0; }
+  /* The sheet covers the list it came from, so the chosen marker stays in view on the map. */
+  .sheet { left: calc(var(--s2) + var(--safe-l)); width: calc(var(--panel-w) - var(--s4)); bottom: var(--s2); max-height: calc(100dvh - var(--s4)); }
   .summary { padding-top: var(--s2); padding-bottom: 0; }
   .chips { padding-top: var(--s1); padding-bottom: var(--s2); }
   .lead-tools { padding-top: var(--s1); padding-bottom: var(--s2); }
   .lead-tools::after { top: calc(var(--s1) + (var(--tap) - 28px) / 2); }
   .bar { padding-top: calc(var(--s1) + var(--safe-t)); padding-bottom: var(--s1); }
 }
+
+/* The pick-a-spot note stays one line on a narrow phone: small type, and Back to me as an icon button. */
+@media (max-width: 420px) {
+  .map-note { padding: var(--s1) var(--s1) var(--s1) var(--s3); }
+  .map-note p { font-size: var(--t-small); flex-basis: 8rem; }
+  #btn-me { padding: 0; width: var(--tap); justify-content: center; }
+  #btn-me span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* The place data could not be reached: the first screen says so, in the accent colour, and its button tries again. */
+.intro.failed h1 { color: var(--accent-text); }

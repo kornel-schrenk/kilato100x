@@ -24,3 +24,16 @@ test('the list and the distances follow you as you walk, without a reload', asyn
   }
   expect(await page.evaluate(() => (window as unknown as { sameLoad?: boolean }).sameLoad)).toBe(true);
 });
+
+test('a tap on the map while following the phone keeps your own position, and only closes the open place', async ({ page }) => {
+  await openAt(page);
+  const center = await page.evaluate(() => (window as unknown as { kilato: { center: () => { lat: number; lon: number } } }).kilato.center());
+  await page.locator('#list .row-main').first().click();
+  await expect(page.locator('#detail')).toBeVisible();
+  const map = await page.locator('#map').boundingBox();
+  await page.mouse.click(map!.x + map!.width * 0.2, map!.y + map!.height * 0.8); // somewhere off the circle's centre
+  await expect(page.locator('#detail')).toBeHidden();
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => (window as unknown as { kilato: { mode: () => string } }).kilato.mode())).toBe('gps');
+  expect(await page.evaluate(() => (window as unknown as { kilato: { center: () => unknown } }).kilato.center())).toEqual(center);
+});

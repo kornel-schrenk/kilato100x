@@ -32,6 +32,21 @@ test('kinds (src/features/kinds.ts): with one category on, a kind chip narrows t
   expect((await rows(page)).some((r) => r.cat === 'sights')).toBe(true);
 });
 
+test('kinds and open now: no chip count changes when Open now is tapped; Open now counts what is open in the selection', async ({ page }) => {
+  await openAt(page);
+  await page.locator('#chips [data-cat=food]').click();
+  const cafe = page.locator('#tools .kind[data-kind=cafe]');
+  await expect(cafe).toBeVisible();
+  const counts = async () => page.locator('#chips .chip em, #tools .kind em').allTextContents();
+  const before = await counts();
+  await cafe.click();
+  const cafes = await rows(page);
+  await expect(page.locator('.open-now em')).toHaveText(String(cafes.filter((r) => r.open === 'open').length));
+  await page.locator('.open-now').click();
+  await expect(page.locator('.open-now')).toHaveAttribute('aria-pressed', 'true');
+  expect(await counts()).toEqual(before);
+});
+
 test('directions (src/features/directions.ts): the link holds the place, and About says what it sends', async ({ page }) => {
   await openAt(page);
   const first = (await rows(page))[0];

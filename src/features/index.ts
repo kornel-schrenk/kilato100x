@@ -4,4 +4,4 @@ import { openNow } from './open-now.ts';
 import { kinds } from './kinds.ts';
 import { directions } from './directions.ts';
 
-export const FEATURES: Feature[] = [openNow, kinds, directions];
+export const FEATURES: Feature[] = [kinds, openNow, directions];

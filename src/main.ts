@@ -345,13 +345,17 @@ function keepInView(row: HTMLElement, scrolled: number) {
   row.scrollLeft = scrolled;
   const on = row.querySelector<HTMLElement>('.chip.on:not([data-cat=""])');
   if (on) {
-    // Keep a margin past the edge fade when the chip fits with it, and centre the chip when it does not.
-    const left = on.offsetLeft - row.offsetLeft, right = left + on.offsetWidth;
-    const pad = Math.max(0, Math.min(32, (row.clientWidth - on.offsetWidth) / 2));
-    if (left - pad < row.scrollLeft) row.scrollLeft = left - pad;
-    else if (right + pad > row.scrollLeft + row.clientWidth) row.scrollLeft = right + pad - row.clientWidth;
+    // Chips snap to their start edge, so a chip is never half under the pinned Open now. An active chip that is not
+    // wholly in view is brought to the start of the row.
+    const left = chipStart(row, on), right = left + on.offsetWidth;
+    if (left < row.scrollLeft || right > row.scrollLeft + row.clientWidth) row.scrollLeft = left;
   }
   markEdges(row);
+}
+
+/** The scroll position that puts a chip at the start of its row, just inside the row's padding. */
+function chipStart(row: HTMLElement, chip: HTMLElement): number {
+  return chip.offsetLeft - row.offsetLeft - parseFloat(getComputedStyle(row).paddingLeft);
 }
 
 /** Fade the edge of a chip row that has more chips past it. */
@@ -366,8 +370,12 @@ for (const row of [$('#chips'), $('#tools')]) {
   // A mouse wheel scrolls a chip row sideways, so a desktop user can reach every chip without a trackpad.
   row.addEventListener('wheel', (e) => {
     if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || row.scrollWidth <= row.clientWidth) return;
-    row.scrollLeft += e.deltaY;
     e.preventDefault();
+    // One notch, one chip: step to the start of the next or the previous chip, which is where the row snaps anyway.
+    const starts = [...row.querySelectorAll<HTMLElement>('.chip')].map((c) => Math.round(chipStart(row, c)));
+    const at = Math.round(row.scrollLeft);
+    const to = e.deltaY > 0 ? starts.find((x) => x > at + 1) : starts.reverse().find((x) => x < at - 1);
+    if (to !== undefined) row.scrollTo({ left: to, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, { passive: false });
 }
 new ResizeObserver(() => { markEdges($('#chips')); markEdges($('#tools')); }).observe($('#chips'));
@@ -397,6 +405,7 @@ function renderResults() {
   const count = $('#count');
   const before = count.textContent;
   count.textContent = String(state.rows.length);
+  count.dataset.unit = s.unit(state.rows.length);
   if (before && before !== count.textContent) replay(count, 'tick');
   $('#count-label').textContent = s.caption(state.rows.length, state.mode === 'gps');
   if (state.outside) {
@@ -495,11 +504,16 @@ function renderDetail() {
     </div>
     <div class="sheet-body">
       <div class="facts"><p class="dist-line">${distanceHtml(row.distance)}</p>${h ? `<p class="hours ${h.cls}">${esc(h.text)}</p>` : ''}</div>
+      ${p.hours ? `<details class="raw"><summary>${esc(s.hoursRaw)}</summary><code>${esc(p.hours)}</code><p>${esc(s.hoursNote)}</p></details>` : ''}
       ${FEATURES.map((f) => f.detail?.(p, featureCtx) ?? '').join('')}
       ${links.length ? `<div class="wiki-links">${links.map((l) => `<a class="wiki-link" href="${esc(l.url)}" target="_blank" rel="noopener" lang="${esc(l.lang)}" title="${esc(l.title)}"><span class="code">${esc(l.lang.toUpperCase())}</span><span class="t">${esc(l.title)}</span>${ICON.arrow}</a>`).join('')}</div>` : ''}
-      ${p.hours ? `<details class="raw"><summary>${esc(s.hoursRaw)}</summary><code>${esc(p.hours)}</code><p>${esc(s.hoursNote)}</p></details>` : ''}
     </div>`;
   $('#btn-detail-close').onclick = () => select(null);
+  // Opening the raw hours scrolls the sheet's body so all of it shows; the title row above it never moves.
+  sheet.querySelector('details.raw')?.addEventListener('toggle', (e) => {
+    const d = e.currentTarget as HTMLDetailsElement;
+    if (d.open) d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
 }
 
 // ---------- location ----------
@@ -579,7 +593,9 @@ map.on('moveend', () => {
 });
 map.on('click', (e: L.LeafletMouseEvent) => {
   if (state.mode === 'none') return;
-  if (state.mode === 'gps') { state.mode = 'manual'; app.classList.add('manual'); }
+  // Following the phone's own position, a stray tap must not throw it away: it only closes the open sheet.
+  // Dragging the map is the deliberate way to look somewhere else, and in pick-a-spot mode a tap moves the spot.
+  if (state.mode === 'gps') { if (state.selected) select(null); return; }
   map.panTo(e.latlng);
   renderMapNote();
 });
@@ -692,15 +708,21 @@ function renderStatic() {
   $('#btn-about .sr').textContent = s.about;
   $('#btn-search-close .sr').textContent = s.close;
   $('#btn-about2').textContent = s.about;
-  $('#intro h1').textContent = s.askTitle;
-  $('#intro .lead').textContent = s.askBody;
-  $('#btn-start').textContent = s.askButton;
+  $('#intro h1').textContent = metaFailed ? s.loadErrorTitle : s.askTitle;
+  $('#intro .lead').textContent = metaFailed ? s.loadError : s.askBody;
+  $('#btn-start').textContent = metaFailed ? s.retry : s.askButton;
   $('#btn-skip').textContent = s.askSkip;
+  $('#btn-skip').hidden = metaFailed;
+  $('#intro').classList.toggle('failed', metaFailed);
 }
 
 // ---------- events ----------
 
-$('#btn-start').onclick = () => { $('#intro').classList.add('busy'); startGps(); };
+$('#btn-start').onclick = () => {
+  if (metaFailed) { start(); return; }
+  $('#intro').classList.add('busy');
+  startGps();
+};
 $('#btn-skip').onclick = () => goManual(DEAK_TER, 15);
 $('#btn-me').onclick = backToMe;
 $('#btn-lang').onclick = () => setLang(state.ui === 'hu' ? 'en' : 'hu');
@@ -769,20 +791,32 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 
 // ---------- start ----------
 
+/** The place data could not be reached at start: the first screen says so and its button tries again. */
+let metaFailed = false;
+
+function start() {
+  if (metaFailed) $('#intro').classList.add('busy');
+  loadMeta()
+    .then(async () => {
+      metaFailed = false;
+      $('#intro').classList.remove('busy');
+      renderStatic();
+      renderAge();
+      // A phone that already allowed location skips the question.
+      try {
+        const perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
+        if (perm?.state === 'granted') { $('#intro').classList.add('busy'); startGps(); }
+      } catch { /* the Permissions API is optional */ }
+    })
+    .catch(() => {
+      metaFailed = true;
+      $('#intro').classList.remove('busy');
+      renderStatic();
+    });
+}
+
 renderStatic();
-loadMeta()
-  .then(async () => {
-    renderAge();
-    // A phone that already allowed location skips the question.
-    try {
-      const perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
-      if (perm?.state === 'granted') { $('#intro').classList.add('busy'); startGps(); }
-    } catch { /* the Permissions API is optional */ }
-  })
-  .catch(() => {
-    state.loadError = true;
-    $('#intro .lead').textContent = t().loadError;
-  });
+start();
 
 // A read-only view of what the list and the map show, for the end-to-end tests. It sends nothing and changes nothing.
 Object.defineProperty(window, 'kilato', {
