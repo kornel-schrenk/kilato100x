@@ -190,6 +190,9 @@ function drawMap() {
   const ringPx = map.latLngToLayerPoint([c.lat + RADIUS_M / 111195, c.lon]).distanceTo(map.latLngToLayerPoint([c.lat, c.lon]));
   const dense = rows.length * Math.PI * 7 * 7 > 0.35 * Math.PI * ringPx * ringPx;
   const featured = dense ? Math.min(state.shown, FEATURED_ON_MAP) : rows.length;
+  // Small dots are sized so that together they cover about a fifth of the circle: 1 px on a 360-wide phone at Deák tér,
+  // 2.2 px where there is room. Below that the street grid disappears under them.
+  const dotR = Math.max(1, Math.min(2.2, Math.sqrt((0.2 * ringPx * ringPx) / Math.max(1, rows.length))));
   const keep = new Set<string>();
   rows.forEach((row, i) => {
     const p = row.place;
@@ -205,7 +208,7 @@ function drawMap() {
     const big = i < featured;
     if (sel) m.setStyle({ radius: 11, weight: 4, color: TOKEN.ink, fillOpacity: 1 });
     else if (big) m.setStyle({ radius: hasWiki(p) ? 6.5 : 5, weight: 1.5, color: TOKEN.panel, fillOpacity: 1 });
-    else m.setStyle({ radius: 2.2, weight: 0, fillOpacity: 0.75 });
+    else m.setStyle({ radius: dotR, weight: 0, fillOpacity: 0.8 });
   });
   // Drawing order: small dots at the back, then the top of the list from the last to the first, then the chosen place.
   if (dense) for (let i = featured - 1; i >= 0; i--) markers.get(rows[i].place.id)?.bringToFront();
@@ -299,6 +302,16 @@ function distanceHtml(m: number): string {
   return r === 0 ? `<b class="word">${t().here}</b>` : `<b>${r}</b><small>m</small>`;
 }
 
+/** Set by a tap on a filter or the order switch, so the list that follows settles in visibly; a walk updates it quietly. */
+let userChange = false;
+
+/** Restart a one-shot CSS animation on an element. */
+function replay(el: HTMLElement, cls: string) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
 // ---------- optional features (src/features) ----------
 
 const featureCtx: FeatureCtx = {
@@ -381,7 +394,10 @@ function renderResults() {
   const list = $('#list');
   const notice = $('#notice');
   enterResults();
-  $('#count').textContent = String(state.rows.length);
+  const count = $('#count');
+  const before = count.textContent;
+  count.textContent = String(state.rows.length);
+  if (before && before !== count.textContent) replay(count, 'tick');
   $('#count-label').textContent = s.caption(state.rows.length, state.mode === 'gps');
   if (state.outside) {
     notice.hidden = false;
@@ -396,6 +412,7 @@ function renderResults() {
     notice.textContent = s.empty;
   } else notice.hidden = true;
   list.innerHTML = state.rows.slice(0, state.shown).map(rowHtml).join('');
+  if (userChange) { replay(list, 'settle'); userChange = false; }
   $('#more').innerHTML = state.rows.length > state.shown ? `<button type="button" class="pill" id="btn-more">+ ${state.rows.length - state.shown}</button>` : '';
   renderChips();
   renderTools();
@@ -477,11 +494,10 @@ function renderDetail() {
       <button class="round" id="btn-detail-close" type="button">${ICON.close}<span class="sr">${esc(s.close)}</span></button>
     </div>
     <div class="sheet-body">
-      <p class="dist-line">${distanceHtml(row.distance)}</p>
-      ${h ? `<p class="hours ${h.cls}">${esc(h.text)}</p>` : ''}
-      ${p.hours ? `<details class="raw"><summary>${esc(s.hoursRaw)}</summary><code>${esc(p.hours)}</code><p>${esc(s.hoursNote)}</p></details>` : ''}
-      ${links.length ? `<div class="wiki-links">${links.map((l) => `<a class="wiki-link" href="${esc(l.url)}" target="_blank" rel="noopener" lang="${esc(l.lang)}"><span class="code">${esc(l.lang.toUpperCase())}</span><span class="t">${esc(l.title)}</span>${ICON.arrow}</a>`).join('')}</div>` : ''}
+      <div class="facts"><p class="dist-line">${distanceHtml(row.distance)}</p>${h ? `<p class="hours ${h.cls}">${esc(h.text)}</p>` : ''}</div>
       ${FEATURES.map((f) => f.detail?.(p, featureCtx) ?? '').join('')}
+      ${links.length ? `<div class="wiki-links">${links.map((l) => `<a class="wiki-link" href="${esc(l.url)}" target="_blank" rel="noopener" lang="${esc(l.lang)}" title="${esc(l.title)}"><span class="code">${esc(l.lang.toUpperCase())}</span><span class="t">${esc(l.title)}</span>${ICON.arrow}</a>`).join('')}</div>` : ''}
+      ${p.hours ? `<details class="raw"><summary>${esc(s.hoursRaw)}</summary><code>${esc(p.hours)}</code><p>${esc(s.hoursNote)}</p></details>` : ''}
     </div>`;
   $('#btn-detail-close').onclick = () => select(null);
 }
@@ -708,15 +724,19 @@ $('#chips').addEventListener('click', (e) => {
   else if (state.active.has(c)) state.active.delete(c);
   else state.active.add(c);
   state.shown = PAGE;
+  userChange = true;
   scheduleBuild(true);
 });
 $('#lead-tools').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
-  if (b) FEATURES.find((f) => f.id === b.dataset.feature)?.onTool?.(b, featureCtx);
+  if (!b) return;
+  userChange = true;
+  FEATURES.find((f) => f.id === b.dataset.feature)?.onTool?.(b, featureCtx);
 });
 $('#tools').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
   if (!b) return;
+  userChange = true;
   FEATURES.find((f) => f.id === b.dataset.feature)?.onTool?.(b, featureCtx);
 });
 $('.order').addEventListener('click', (e) => {
@@ -724,6 +744,7 @@ $('.order').addEventListener('click', (e) => {
   if (!b) return;
   state.order = b.dataset.order as Order;
   state.shown = PAGE;
+  userChange = true;
   scheduleBuild(true);
 });
 $('#list').addEventListener('click', (e) => {

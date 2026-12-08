@@ -25,6 +25,6 @@ export type Feature = {
   onTool?: (button: HTMLElement, ctx: FeatureCtx) => void;
   /** Extra HTML at the end of a place's detail sheet. */
   detail?: (place: Place, ctx: FeatureCtx) => string;
-  /** A line for "What is sent where" in About, when the feature sends anything. */
+  /** A line for "Where your data goes" in About, when the feature sends anything. */
   privacy?: (ui: UiLang) => string;
 };

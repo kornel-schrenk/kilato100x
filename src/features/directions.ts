@@ -7,7 +7,7 @@ import type { Feature } from './api.ts';
 
 const TEXT = {
   hu: { button: 'Útvonal', privacy: 'Az Útvonal gomb a telefon térképalkalmazását nyitja meg a hellyel mint úti céllal (számítógépen az openstreetmap.org-ot). A te helyzeted nincs a linkben.' },
-  en: { button: 'Directions', privacy: 'Directions opens your phone\'s maps app with the place as the destination (on a computer, openstreetmap.org). Your own position is not in the link.' },
+  en: { button: 'Directions', privacy: 'Directions opens the place in your phone\'s maps app, or on openstreetmap.org on a computer. Your own position is not in the link.' },
 } as const;
 
 export function directionsUrl(p: Place, label: string, ua: string): string {
@@ -17,7 +17,7 @@ export function directionsUrl(p: Place, label: string, ua: string): string {
   return `https://www.openstreetmap.org/?mlat=${p.lat.toFixed(5)}&mlon=${p.lon.toFixed(5)}#map=18/${ll.replace(',', '/')}`;
 }
 
-const PIN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5a7 7 0 0 0-7 7c0 5 7 12 7 12s7-7 7-12a7 7 0 0 0-7-7Zm0 9.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2Z" fill="currentColor"/></svg>';
+const PIN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21.5s-6.8-6.4-6.8-11.6a6.8 6.8 0 0 1 13.6 0c0 5.2-6.8 11.6-6.8 11.6Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="12" cy="9.9" r="2.4" fill="currentColor"/></svg>';
 
 export const directions: Feature = {
   id: 'directions',
