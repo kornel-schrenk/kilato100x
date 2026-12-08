@@ -22,4 +22,7 @@ export const openNow: Feature = {
     on = !on;
     ctx.refresh();
   },
+  reset() {
+    on = false;
+  },
 };

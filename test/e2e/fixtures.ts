@@ -90,4 +90,44 @@ export function metres(a: { lat: number; lon: number }, b: { lat: number; lon: n
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+export const mode = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { mode(): string } }).kilato.mode());
+
+/** Tap a place's marker on the map, where the page draws it. Returns false when it is not on screen. */
+export async function tapMarker(page: Page, id: string): Promise<boolean> {
+  const pt = await page.evaluate((i) => (window as unknown as { kilato: { point(id: string): { x: number; y: number } | null } }).kilato.point(i), id);
+  const box = (await page.locator('#map').boundingBox())!;
+  if (!pt || pt.x < 10 || pt.y < 10 || pt.x > box.width - 10 || pt.y > box.height - 10) return false;
+  await page.mouse.click(box.x + pt.x, box.y + pt.y);
+  return true;
+}
+
+/**
+ * Tap the map where no place is drawn, as near as possible to a point given as fractions of the map's size. Small dots
+ * cover about a fifth of the circle on purpose, so a fixed point would sometimes land on a place and open it instead.
+ */
+export async function tapEmptyMap(page: Page, fx: number, fy: number, how: 'tap' | 'click' = 'click') {
+  const pts = await page.evaluate(() => {
+    const k = (window as unknown as { kilato: { markers(): string[]; point(id: string): { x: number; y: number } | null } }).kilato;
+    return k.markers().map((id) => k.point(id)).filter((p): p is { x: number; y: number } => !!p);
+  });
+  const box = (await page.locator('#map').boundingBox())!;
+  const want = { x: box.width * fx, y: box.height * fy };
+  const free: { x: number; y: number }[] = [];
+  for (let x = 30; x < box.width - 30; x += 4) for (let y = 30; y < box.height - 30; y += 4) {
+    if (pts.every((p) => Math.hypot(p.x - x, p.y - y) >= 16)) free.push({ x, y });
+  }
+  free.sort((a, b) => Math.hypot(a.x - want.x, a.y - want.y) - Math.hypot(b.x - want.x, b.y - want.y));
+  expect(free.length, 'an empty spot on the map').toBeGreaterThan(0);
+  const at = { x: box.x + free[0].x, y: box.y + free[0].y };
+  if (how === 'tap') await page.touchscreen.tap(at.x, at.y);
+  else await page.mouse.click(at.x, at.y);
+}
+
+/** A place among the full-size markers (the first 40 rows) that is clear of the position marker in the middle. */
+export async function placeToTap(page: Page) {
+  const r = (await rows(page)).slice(0, 40).find((x) => x.distance > 40);
+  expect(r, 'a place more than 40 m away among the first 40 rows').toBeTruthy();
+  return r!;
+}
+
 export const center = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { center(): { lat: number; lon: number } | null } }).kilato.center());

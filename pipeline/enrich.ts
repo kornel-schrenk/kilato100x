@@ -15,8 +15,9 @@ export async function enrich(fetchJson: Fetcher & { stats?: { hits: number; fetc
   }
   const box = { south: minLat, west: minLon, north: maxLat, east: maxLon };
   const inside = <T extends { lat: number; lon: number }>(list: T[]) => list.filter((a) => inPolygons(a, boundary));
-  const hu = inside(await geosearchBox(fetchJson, 'hu', box, log));
-  const en = inside(await geosearchBox(fetchJson, 'en', box, log));
+  const skipped = new Set<string>();
+  const hu = inside(await geosearchBox(fetchJson, 'hu', box, log, skipped));
+  const en = inside(await geosearchBox(fetchJson, 'en', box, log, skipped));
   log(`inside the boundary: ${hu.length} Hungarian and ${en.length} English articles`);
   const huInfo = await pageInfo(fetchJson, 'hu', hu.map((a) => a.pageid));
   const enInfo = await pageInfo(fetchJson, 'en', en.map((a) => a.pageid));
@@ -32,7 +33,7 @@ export async function enrich(fetchJson: Fetcher & { stats?: { hits: number; fetc
   const st = fetchJson.stats;
   log(`Wikipedia: ${entities.length} articles, ${refs.qids.length} Wikidata ids and ${[...refs.titles.values()].flat().length} titles looked up from OSM tags` +
     (st ? `, ${st.fetched} requests, ${st.hits} from cache` : '') + `, ${((Date.now() - started) / 1000).toFixed(0)} s`);
-  const { places, stats } = merge(osmPlaces, entities, { sitelinks: lookedUp, titles });
-  log(`joined: ${stats.byQid} by Wikidata id, ${stats.byTag} by wikipedia tag, ${stats.byName} by name, ${stats.viaLookup} via lookup, ${stats.standalone} articles with no OSM place`);
+  const { places, stats } = merge(osmPlaces, entities, { sitelinks: lookedUp, titles }, skipped);
+  log(`joined: ${stats.byQid} by Wikidata id, ${stats.byTag} by wikipedia tag, ${stats.byName} by name, ${stats.viaLookup} via lookup, ${stats.standalone} articles with no OSM place, ${stats.notPlaces} left out as not places to look at`);
   return { places, stats, articles: { hu: hu.length, en: en.length, entities: entities.length } };
 }

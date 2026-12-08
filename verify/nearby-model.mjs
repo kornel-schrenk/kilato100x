@@ -35,7 +35,7 @@ const raw = [
   { id: 'p3', ...at(1001, 0), cat: 'food', kind: 'cafe', name: 'Past the edge' },
   { id: 'p4', ...at(0, 500), cat: 'shops', kind: 'books', name: 'Books east', hours: H.weekdays9to17 },
   { id: 'p5', ...at(-300, 0), cat: 'food', kind: 'bakery', name: 'Early bakery', hours: H.early },
-  { id: 'p6', ...at(0, -800), cat: 'sights', kind: 'monument', name: 'Monument', wiki: { en: 'Monument' } },
+  { id: 'p6', ...at(0, -800), cat: 'sights', kind: 'notable', name: 'Notable article', wiki: { en: 'Monument' } }, // an article with no OSM place
   { id: 'p7', ...at(0, -500), cat: 'shops', kind: 'books', name: 'Books west', hours: H.weekdays9to17 },
   { id: 'p8', ...at(-1300, 0), cat: 'food', kind: 'cafe', name: 'South café', hours: H.comment },
   { id: 'p9', ...at(-600, 20), cat: 'shops', kind: 'gift', name: 'Corner shop', hours: H.daily8to18 },
@@ -82,12 +82,13 @@ function haversine(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const CAT_W = { sights: 1, culture: 0.8, food: 0.7, shops: 0.5, health: 0.4, services: 0.35, stay: 0.3, basics: 0.25 };
+const NOTABLE_W = 0.5; // a notable place weighs as much as a shop
 const OPEN_W = { open: 1, unclear: 0.5, closed: 0 };
 /** The score as docs/spec.md writes it, worked out here and not by the page's function. */
 function specScore(p, distance, hours) {
   const closeness = Math.max(0, 1 - distance / 1000);
   const wiki = p.wiki && (p.wiki.hu || p.wiki.en) ? 1 : 0;
-  return 0.4 * closeness + 0.25 * wiki + 0.2 * CAT_W[p.cat] + 0.15 * (hours ? OPEN_W[hours] : 0.5);
+  return 0.4 * closeness + 0.25 * wiki + 0.2 * (p.kind === 'notable' ? NOTABLE_W : CAT_W[p.cat]) + 0.15 * (hours ? OPEN_W[hours] : 0.5);
 }
 /** The places the list must hold, by the spec. */
 export function expectedIds(s) {

@@ -33,6 +33,11 @@ A Wikipedia article in Budapest that matches no OSM place becomes a place of its
 4. Otherwise, only for sights, culture and stay: the article's title matches the place's name after folding case and
    accents, within 200 m.
 
+An article that matches no place becomes a notable place of its own, unless it is about something that is not a place
+to look at: a stop or station, a school, an event (by Wikipedia's coordinate type), a whole area that the other language
+marks as one, or a street, depot, district, constituency, company, publisher, association, line or network (by the last
+word of its Hungarian title, or its English title). `pipeline/merge.ts` holds the word lists.
+
 ## The 1 km circle
 
 Distance is haversine on a sphere of radius 6,371,008.8 m. A place is in the list when it is 1,000 m or nearer. The page
@@ -54,7 +59,7 @@ the list does not shuffle while you stand still. A tap on the map, a search hit 
 |---|---|---|
 | Distance | 0.40 | 1 at 0 m, falling in a straight line to 0 at 1,000 m |
 | Wikipedia article | 0.25 | 1 with a Hungarian or English article, else 0 |
-| Category | 0.20 | Sights 1, Culture 0.8, Food & drink 0.7, Shops 0.5, Health 0.4, Services 0.35, Stay 0.3, Basics 0.25 |
+| Category | 0.20 | Sights 1, Culture 0.8, Food & drink 0.7, Shops 0.5, Health 0.4, Services 0.35, Stay 0.3, Basics 0.25; a notable place 0.5 |
 | Open now | 0.15 | open 1, hours unclear or not known 0.5, closed 0 |
 
 Examples, worked by hand in `test/unit/nearby.test.ts`:
@@ -62,6 +67,10 @@ Examples, worked by hand in `test/unit/nearby.test.ts`:
 - A sight with an article, open, at 0 m: 0.40 + 0.25 + 0.20 + 0.15 = 1.
 - A shop with no article, closed, at 500 m: 0.20 + 0 + 0.10 + 0 = 0.30.
 - A café with no article and no hours, at 250 m: 0.30 + 0 + 0.14 + 0.075 = 0.515.
+
+A notable place is a Wikipedia article that matched no OpenStreetMap place. It shows under Sights, but nothing on the
+ground confirms it is a place to look at, so it weighs as much as a shop: it comes after the sights that OpenStreetMap
+also has, and an article still lifts it above a café at the same distance.
 
 Category filters apply before either order. With no filter on, every category shows.
 

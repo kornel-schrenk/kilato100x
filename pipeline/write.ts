@@ -60,6 +60,11 @@ export function writeData(outDir: string, places: Place[], boundary: Polygon[], 
     if (gz > largest.gz) largest = { key: k, bytes: text.length, gz };
     cellCounts[k] = list.length;
   }
+  const search: SearchRow[] = sorted
+    .filter((p) => p.name)
+    .map((p) => [p.name!, p.nameEn ?? p.nameHu ?? '', p.cat, Math.round(p.lat * 1e5) / 1e5, Math.round(p.lon * 1e5) / 1e5, p.id]);
+  const searchText = JSON.stringify(search);
+  const searchGz = gzipSync(searchText).length;
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
   for (const p of places) counts[p.cat]++;
   const meta: Meta = {
@@ -70,12 +75,9 @@ export function writeData(outDir: string, places: Place[], boundary: Polygon[], 
     counts: { ...counts, total: places.length, articles: places.filter((p) => p.wiki && (p.wiki.hu || p.wiki.en)).length },
     boundary: boundary.map((poly) => poly.map((ring) => simplifyRing(ring, 0.0002))),
     cells: cellCounts,
+    searchGz,
   };
   writeFileSync(join(outDir, 'meta.json'), JSON.stringify(meta));
-  const search: SearchRow[] = sorted
-    .filter((p) => p.name)
-    .map((p) => [p.name!, p.nameEn ?? p.nameHu ?? '', p.cat, Math.round(p.lat * 1e5) / 1e5, Math.round(p.lon * 1e5) / 1e5, p.id]);
-  const searchText = JSON.stringify(search);
   writeFileSync(join(outDir, 'search.json'), searchText);
-  return { cells: cells.size, bytes, gzBytes, searchBytes: searchText.length, searchGzBytes: gzipSync(searchText).length, largestCell: largest };
+  return { cells: cells.size, bytes, gzBytes, searchBytes: searchText.length, searchGzBytes: searchGz, largestCell: largest };
 }

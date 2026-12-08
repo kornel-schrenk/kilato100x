@@ -34,16 +34,20 @@ export const CATEGORY_WEIGHT: Record<Category, number> = {
   sights: 1, culture: 0.8, food: 0.7, shops: 0.5, health: 0.4, services: 0.35, stay: 0.3, basics: 0.25,
 };
 
+// A Wikipedia article that matched no OSM place shows as a sight ("Notable place"), but nothing on the ground says it is
+// a place to look at (it may be a company, a school or a former building), so it weighs as much as a shop.
+export const NOTABLE_WEIGHT = 0.5;
+
 // Open now counts fully, unclear or unknown hours count half, closed counts nothing.
 export const OPEN_VALUE: Record<HoursState | 'none', number> = { open: 1, unclear: 0.5, none: 0.5, closed: 0 };
 
 /** One score from 0 to 1 that weighs distance, category, a Wikipedia article and open now. */
-export function score(distance: number, cat: Category, hasWiki: boolean, hours: HoursState | null): number {
+export function score(distance: number, cat: Category, hasWiki: boolean, hours: HoursState | null, kind?: string): number {
   const closeness = Math.max(0, Math.min(1, 1 - distance / RADIUS_M));
   const s =
     WEIGHTS.distance * closeness +
     WEIGHTS.wiki * (hasWiki ? 1 : 0) +
-    WEIGHTS.category * CATEGORY_WEIGHT[cat] +
+    WEIGHTS.category * (kind === 'notable' ? NOTABLE_WEIGHT : CATEGORY_WEIGHT[cat]) +
     WEIGHTS.open * OPEN_VALUE[hours ?? 'none'];
   return Math.round(s * 1e9) / 1e9; // keep equal inputs equal across float noise
 }
@@ -73,7 +77,7 @@ export function nearby(places: Iterable<Place>, center: LatLon, active: Readonly
     const distance = distanceM(center, place);
     if (distance > RADIUS_M) continue;
     const hours = place.hours && place.parsed ? hoursAt(place.parsed, now) : null;
-    rows.push({ place, distance, hours, score: score(distance, place.cat, hasWiki(place), hours?.state ?? null) });
+    rows.push({ place, distance, hours, score: score(distance, place.cat, hasWiki(place), hours?.state ?? null, place.kind) });
   }
   rows.sort(order === 'nearest' ? byNearest : byRelevant);
   return rows;

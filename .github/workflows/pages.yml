@@ -43,9 +43,19 @@ jobs:
         with:
           path: .cache/wiki
           key: wiki-${{ steps.week.outputs.week }}
+      # The 332 MB extract too: a push to main in the same week builds from this week's copy and downloads nothing.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache/hungary-latest.osm.pbf
+            .cache/hungary-latest.json
+          key: osm-${{ steps.week.outputs.week }}
       - run: npm run data
       - run: npm test
       - run: npm run build
+      # Nothing is published unless the browser tests pass (recorded data, a faked location, tiles from a local image).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

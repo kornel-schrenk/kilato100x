@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import './styles.css';
 import L from 'leaflet';
 import { CATEGORIES, type Category } from './core/categories.ts';
-import { fromRecord, type CellFile, type Meta, type SearchRow } from './core/data.ts';
+import { DATA_VERSION, fromRecord, type CellFile, type Meta, type SearchRow } from './core/data.ts';
 import { distanceM, RADIUS_M, roundDistance, type LatLon } from './core/geo.ts';
 import { budapestLocal, formatMinutes, parseHours, type HoursStatus } from './core/hours.ts';
 import { FEATURES } from './features/index.ts';
@@ -100,6 +100,7 @@ document.body.innerHTML = `
         <div class="chips" id="chips" role="group"></div>
       </div>
       <div class="chips tools" id="tools" role="group" hidden></div>
+      <p class="notice stale" id="stale" hidden></p>
       <p class="notice" id="notice" hidden></p>
       <ol class="list" id="list"></ol>
       <div class="more" id="more"></div>
@@ -205,7 +206,9 @@ function drawMap() {
     const sel = p.id === state.selected;
     let m = markers.get(p.id);
     if (!m) {
-      m = L.circleMarker([p.lat, p.lon], { renderer: dots, radius: 5, weight: 1.5, color: TOKEN.panel, fillColor: CATEGORY_COLOR[p.cat], fillOpacity: 1 });
+      // bubblingMouseEvents off: a tap on a place opens it and never reaches the map, which would close it again
+      // (following the phone) or move the spot onto the tap (pick-a-spot).
+      m = L.circleMarker([p.lat, p.lon], { renderer: dots, radius: 5, weight: 1.5, color: TOKEN.panel, fillColor: CATEGORY_COLOR[p.cat], fillOpacity: 1, bubblingMouseEvents: false });
       m.on('click', () => select(p.id, true));
       m.addTo(markerLayer);
       markers.set(p.id, m);
@@ -218,7 +221,7 @@ function drawMap() {
   // Drawing order: small dots at the back, then the top of the list from the last to the first, then the chosen place.
   if (dense) for (let i = featured - 1; i >= 0; i--) markers.get(rows[i].place.id)?.bringToFront();
   if (state.selected) markers.get(state.selected)?.bringToFront();
-  for (const [id, m] of markers) if (!keep.has(id)) { m.remove(); markers.delete(id); }
+  for (const [id, m] of markers) if (!keep.has(id)) { markerLayer.removeLayer(m); markers.delete(id); }
 }
 
 // ---------- data ----------
@@ -228,7 +231,10 @@ const dataUrl = (path: string) => new URL(`data/${path}`, document.baseURI).toSt
 async function loadMeta() {
   const res = await fetch(dataUrl('meta.json'), { cache: 'no-cache' });
   if (!res.ok) throw new Error(`meta ${res.status}`);
-  state.meta = (await res.json()) as Meta;
+  const meta = (await res.json()) as Meta;
+  // Data of another version means this copy of the page is older (or newer) than the files: reloading fetches the match.
+  if (meta.v !== DATA_VERSION) { dataMismatch = true; throw new Error(`data version ${meta.v}, page reads ${DATA_VERSION}`); }
+  state.meta = meta;
 }
 
 function loadCell(key: string): Promise<void> {
@@ -283,7 +289,7 @@ function setCenter(c: LatLon, opts: { force?: boolean } = {}) {
   const next = moveTo(list, c, world(), opts.force); // a fix under 15 m from the center comes back unchanged
   if (next === list) return;
   list = next;
-  state.shown = PAGE;
+  if (opts.force) state.shown = PAGE; // a jump starts the list from the top; walking keeps what you opened
   scheduleBuild(opts.force);
 }
 
@@ -463,8 +469,13 @@ function renderAge() {
   const days = dataAgeDays(meta);
   const date = new Intl.DateTimeFormat(state.ui === 'hu' ? 'hu-HU' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Europe/Budapest' }).format(new Date(meta.osmDate));
   const age = $('#age');
-  age.textContent = t().dataAge(date, days) + (days > STALE_DAYS ? ` — ${t().dataStale}` : '');
-  age.classList.toggle('stale', days > STALE_DAYS);
+  const stale = days > STALE_DAYS;
+  age.textContent = t().dataAge(date, days) + (stale ? ` — ${t().dataStale}` : '');
+  age.classList.toggle('stale', stale);
+  // Old data is said above the list too, where it is seen, not only in the footer under every row.
+  const top = $('#stale');
+  top.hidden = !stale;
+  top.textContent = stale ? `${t().dataStale} ${t().dataAge(date, days)}` : '';
 }
 
 // ---------- detail ----------
@@ -491,7 +502,11 @@ function renderDetail() {
   const { title, subtitle } = displayName(p, state.ui, label);
   const h = hoursText(row.hours);
   const links = wikiLinks(p.wiki, phoneLang);
+  const same = sheet.dataset.id === p.id && !sheet.hidden;
+  const rawOpen = same && !!sheet.querySelector<HTMLDetailsElement>('details.raw')?.open;
+  const scrolled = same ? sheet.querySelector('.sheet-body')?.scrollTop ?? 0 : 0;
   sheet.hidden = false;
+  sheet.dataset.id = p.id;
   app.classList.add('has-detail');
   sheet.style.setProperty('--cat', CATEGORY_COLOR[p.cat]);
   sheet.innerHTML = `
@@ -507,10 +522,14 @@ function renderDetail() {
       ${links.length ? `<div class="wiki-links">${links.map((l) => `<a class="wiki-link" href="${esc(l.url)}" target="_blank" rel="noopener" lang="${esc(l.lang)}" title="${esc(l.title)}"><span class="code">${esc(l.lang.toUpperCase())}</span><span class="t">${esc(l.title)}</span>${ICON.arrow}</a>`).join('')}</div>` : ''}
     </div>`;
   $('#btn-detail-close').onclick = () => select(null);
+  const raw = sheet.querySelector<HTMLDetailsElement>('details.raw');
+  // A rebuild while walking (or the minute tick) redraws the sheet: what the user opened stays open, where it was.
+  if (raw && rawOpen) { raw.open = true; raw.dataset.restored = '1'; }
+  sheet.querySelector('.sheet-body')!.scrollTop = scrolled;
   // Opening the raw hours scrolls the sheet's body so all of it shows; the title row above it never moves.
-  sheet.querySelector('details.raw')?.addEventListener('toggle', (e) => {
-    const d = e.currentTarget as HTMLDetailsElement;
-    if (d.open) d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  raw?.addEventListener('toggle', () => {
+    if (raw.dataset.restored) { delete raw.dataset.restored; return; }
+    if (raw.open) raw.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 }
 
@@ -528,11 +547,21 @@ function startGps() {
 }
 
 let firstFix = true;
+/** True while the page shows Deák tér (or the last spot) because location failed, not because the user chose a spot. */
+let fellBack = false;
 function onFix(pos: GeolocationPosition) {
   const fix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
   state.gps = 'ok';
   state.lastFix = fix;
-  if (state.mode !== 'manual') {
+  if (state.mode === 'manual' && fellBack) {
+    // A slow first fix (indoors, a cold start) after the timeout: follow the phone now, as if it had come in time.
+    fellBack = false;
+    state.mode = 'gps';
+    app.classList.remove('manual');
+    firstFix = false;
+    map.fitBounds(L.latLng(fix.lat, fix.lon).toBounds(RADIUS_M * 2.1), { animate: false });
+    setCenter(fix, { force: true });
+  } else if (state.mode !== 'manual') {
     state.mode = 'gps';
     enterResults();
     if (firstFix) { map.fitBounds(L.latLng(fix.lat, fix.lon).toBounds(RADIUS_M * 2.1), { animate: false }); firstFix = false; }
@@ -546,11 +575,13 @@ function onFix(pos: GeolocationPosition) {
 function gpsFailed(status: GpsStatus) {
   state.gps = status;
   if (watchId != null && status === 'denied') { navigator.geolocation.clearWatch(watchId); watchId = null; }
-  if (state.mode !== 'gps') goManual(state.center ?? DEAK_TER, state.center ? map.getZoom() : 15);
+  if (state.mode !== 'gps') goManual(state.center ?? DEAK_TER, state.center ? map.getZoom() : 15, true);
   renderMapNote();
 }
 
-function goManual(c: LatLon, zoom?: number) {
+/** Pick-a-spot mode at `c`. `auto` when location failed and the page chose the spot, so a late fix may still take over. */
+function goManual(c: LatLon, zoom?: number, auto = false) {
+  fellBack = auto && state.gps !== 'denied';
   state.mode = 'manual';
   enterResults();
   app.classList.add('manual');
@@ -561,6 +592,7 @@ function goManual(c: LatLon, zoom?: number) {
 
 function backToMe() {
   if (!state.lastFix) { startGps(); return; }
+  fellBack = false;
   state.mode = 'gps';
   app.classList.remove('manual');
   map.fitBounds(L.latLng(state.lastFix.lat, state.lastFix.lon).toBounds(RADIUS_M * 2.1));
@@ -582,7 +614,10 @@ function renderMapNote() {
 }
 
 // Dragging the map, or tapping it, means "look around there".
-map.on('dragstart', () => { if (state.mode === 'gps') { state.mode = 'manual'; app.classList.add('manual'); renderMapNote(); } });
+map.on('dragstart', () => {
+  fellBack = false; // the user is choosing where to look
+  if (state.mode === 'gps') { state.mode = 'manual'; app.classList.add('manual'); renderMapNote(); }
+});
 map.on('zoomend', () => drawMap());
 map.on('moveend', () => {
   if (state.mode !== 'manual') return;
@@ -594,6 +629,7 @@ map.on('click', (e: L.LeafletMouseEvent) => {
   // Following the phone's own position, a stray tap must not throw it away: it only closes the open sheet.
   // Dragging the map is the deliberate way to look somewhere else, and in pick-a-spot mode a tap moves the spot.
   if (state.mode === 'gps') { if (state.selected) select(null); return; }
+  fellBack = false;
   map.panTo(e.latlng);
   renderMapNote();
 });
@@ -602,6 +638,7 @@ map.on('click', (e: L.LeafletMouseEvent) => {
 
 let searchRows: SearchRow[] | null = null;
 let searchFolded: string[] = [];
+let searchNames: string[] = [];
 
 async function openSearch() {
   const s = t();
@@ -609,12 +646,16 @@ async function openSearch() {
   const q = $<HTMLInputElement>('#q');
   q.placeholder = s.searchPlaceholder;
   q.focus();
-  $('#search-hint').textContent = searchRows ? s.searchHint : s.loading;
+  // The name index is the one big download (about 0.6 MB): say its size before it starts, so mobile data is not a surprise.
+  const gz = state.meta?.searchGz;
+  const size = gz ? ` (${new Intl.NumberFormat(state.ui === 'hu' ? 'hu-HU' : 'en-GB', { maximumFractionDigits: 1 }).format(gz / 1e6)} MB)` : '';
+  $('#search-hint').textContent = searchRows ? s.searchHint : `${s.loadingNames}${size}`;
   if (!searchRows) {
     try {
       const res = await fetch(dataUrl('search.json'));
       searchRows = (await res.json()) as SearchRow[];
       searchFolded = searchRows.map((r) => fold(`${r[0]} ${r[1]}`));
+      searchNames = searchRows.map((r) => fold(r[0]));
       $('#search-hint').textContent = s.searchHint;
     } catch {
       $('#search-hint').textContent = s.loadError;
@@ -636,10 +677,11 @@ function runSearch() {
   // treasury (300 m, two more words), a souvenir shop named Bazilika, and another basilica 10 km away.
   const ref = state.center ?? DEAK_TER;
   const hits: { i: number; rank: number; cost: number }[] = [];
-  for (let i = 0; i < searchRows.length && hits.length < 400; i++) {
+  // Every match is ranked (about 28,000 names, a few milliseconds), so a short word still finds the nearest place.
+  for (let i = 0; i < searchRows.length; i++) {
     const f = searchFolded[i];
     if (!words.every((w) => f.includes(w))) continue;
-    const name = fold(searchRows[i][0]);
+    const name = searchNames[i];
     const rank = name === words.join(' ') ? 0 : f.split(' ').some((x) => x.startsWith(words[0])) ? 1 : 2;
     const extra = Math.max(0, name.split(' ').length - words.length);
     const d = distanceM(ref, { lat: searchRows[i][3], lon: searchRows[i][4] });
@@ -679,6 +721,7 @@ function openAbout() {
     <p>${esc(s.sources)}</p>
     <p><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${esc(s.fixMap)}</a></p>
     ${meta ? `<p class="small">OpenStreetMap: ${esc(fmt(meta.osmDate))} · Wikipedia: ${esc(fmt(meta.wikiDate))} · ${meta.counts.total} / ${meta.counts.articles} W</p>` : ''}
+    ${meta && dataAgeDays(meta) > STALE_DAYS ? `<p class="notice stale">${esc(s.dataStale)}</p>` : ''}
     <p class="small"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap ODbL</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · ${esc(s.licence)}</p>`;
   $('#about').hidden = false;
   $('#btn-about-close').onclick = () => { $('#about').hidden = true; };
@@ -706,9 +749,9 @@ function renderStatic() {
   $('#btn-about .sr').textContent = s.about;
   $('#btn-search-close .sr').textContent = s.close;
   $('#btn-about2').textContent = s.about;
-  $('#intro h1').textContent = metaFailed ? s.loadErrorTitle : s.askTitle;
-  $('#intro .lead').textContent = metaFailed ? s.loadError : s.askBody;
-  $('#btn-start').textContent = metaFailed ? s.retry : s.askButton;
+  $('#intro h1').textContent = dataMismatch ? s.newVersionTitle : metaFailed ? s.loadErrorTitle : s.askTitle;
+  $('#intro .lead').textContent = dataMismatch ? s.newVersion : metaFailed ? s.loadError : s.askBody;
+  $('#btn-start').textContent = dataMismatch ? s.reload : metaFailed ? s.retry : s.askButton;
   $('#btn-skip').textContent = s.askSkip;
   $('#btn-skip').hidden = metaFailed;
   $('#intro').classList.toggle('failed', metaFailed);
@@ -717,6 +760,7 @@ function renderStatic() {
 // ---------- events ----------
 
 $('#btn-start').onclick = () => {
+  if (dataMismatch) { location.reload(); return; }
   if (metaFailed) { start(); return; }
   $('#intro').classList.add('busy');
   startGps();
@@ -733,6 +777,9 @@ $('#search-results').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]');
   if (!b) return;
   closeSearch();
+  // The place asked for must show, so the filters step aside: every category, every kind, open or not.
+  list = toggleCategory(list, null);
+  for (const f of FEATURES) f.reset?.();
   goManual({ lat: Number(b.dataset.lat), lon: Number(b.dataset.lon) }, 16);
   state.selected = b.dataset.id!;
 });
@@ -789,6 +836,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 
 /** The place data could not be reached at start: the first screen says so and its button tries again. */
 let metaFailed = false;
+/** The data files are of another version than this copy of the page: the button reloads the page. */
+let dataMismatch = false;
 
 function start() {
   if (metaFailed) $('#intro').classList.add('busy');
@@ -798,6 +847,8 @@ function start() {
       $('#intro').classList.remove('busy');
       renderStatic();
       renderAge();
+      // A tap on the first screen may have come before this file: build the list for it now.
+      if (list.center) scheduleBuild(true);
       // A phone that already allowed location skips the question.
       try {
         const perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
@@ -820,6 +871,8 @@ Object.defineProperty(window, 'kilato', {
     rows: () => state.rows.map((r) => ({ id: r.place.id, lat: r.place.lat, lon: r.place.lon, cat: r.place.cat, kind: r.place.kind, open: r.hours?.state ?? null, wiki: !!r.place.wiki, distance: r.distance })),
     center: () => (state.center ? { ...state.center } : null),
     markers: () => [...markers.keys()],
+    /** Where a place's marker is drawn, in pixels from the map's top left corner, so a test can tap it. */
+    point: (id: string) => { const m = markers.get(id); if (!m) return null; const pt = map.latLngToContainerPoint(m.getLatLng()); return { x: pt.x, y: pt.y }; },
     mode: () => state.mode,
   }),
 });

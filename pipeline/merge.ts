@@ -2,14 +2,15 @@
 //
 // An article and a place are the same thing when the place's `wikidata` tag names the article's item, when its
 // `wikipedia` tag names the article, or, failing both, when the place's name equals the article title within 200 m.
-// Articles that match no place become places of their own: notable places with a Wikipedia article.
+// Articles that match no place become places of their own: notable places with a Wikipedia article, unless the article
+// is about something that is not a place to look at (see notAPlace).
 
 import { distanceM } from '../src/core/geo.ts';
 import type { Place, WikiRef } from '../src/core/nearby.ts';
 import type { Article, PageInfo } from './wikipedia.ts';
 import type { OsmPlace } from './osm.ts';
 
-export type Entity = { key: string; qid?: string; lat: number; lon: number; titles: Record<string, string>; used: boolean };
+export type Entity = { key: string; qid?: string; lat: number; lon: number; titles: Record<string, string>; used: boolean; types?: string[] };
 
 export function buildEntities(hu: Article[], huInfo: Map<number, PageInfo>, en: Article[], enInfo: Map<number, PageInfo>): Entity[] {
   const byKey = new Map<string, Entity>();
@@ -17,7 +18,7 @@ export function buildEntities(hu: Article[], huInfo: Map<number, PageInfo>, en: 
     const info = huInfo.get(a.pageid);
     const key = info?.qid ?? `hu:${a.title}`;
     if (byKey.has(key)) continue;
-    byKey.set(key, { key, qid: info?.qid, lat: a.lat, lon: a.lon, titles: { ...(info?.links ?? {}), hu: a.title }, used: false });
+    byKey.set(key, { key, qid: info?.qid, lat: a.lat, lon: a.lon, titles: { ...(info?.links ?? {}), hu: a.title }, used: false, types: a.type ? [a.type] : [] });
   }
   for (const a of en) {
     const info = enInfo.get(a.pageid);
@@ -25,10 +26,11 @@ export function buildEntities(hu: Article[], huInfo: Map<number, PageInfo>, en: 
     const known = byKey.get(key);
     if (known) {
       known.titles.en = a.title;
+      if (a.type) (known.types ??= []).push(a.type);
       for (const [l, t] of Object.entries(info?.links ?? {})) known.titles[l] ??= t;
       continue;
     }
-    byKey.set(key, { key, qid: info?.qid, lat: a.lat, lon: a.lon, titles: { ...(info?.links ?? {}), en: a.title }, used: false });
+    byKey.set(key, { key, qid: info?.qid, lat: a.lat, lon: a.lon, titles: { ...(info?.links ?? {}), en: a.title }, used: false, types: a.type ? [a.type] : [] });
   }
   return [...byKey.values()];
 }
@@ -48,7 +50,32 @@ export function toWikiRef(titles: Record<string, string>): WikiRef | undefined {
   return Object.keys(ref).length ? ref : undefined;
 }
 
-export type MergeStats = { byQid: number; byTag: number; byName: number; viaLookup: number; standalone: number };
+export type MergeStats = { byQid: number; byTag: number; byName: number; viaLookup: number; standalone: number; notPlaces: number };
+
+// What an article that matches no OSM place must not be, to become a place of its own. The goal counts a church with an
+// article, not a bus stop; the first judge found stations, streets, districts, companies and events leading the sights.
+// Wikipedia's coordinate types: a stop or station, a school or university, an event.
+const NOT_PLACE_TYPES = new Set(['rail', 'edu', 'event']);
+// Hungarian titles, lower case, without a bracketed part: the last word names a street, a stop, a depot, a district, a
+// company form, an association or an event; a ring road written as one word (Nagykörút); or the title names a company,
+// a publisher, a line or a network.
+const NOT_PLACE_HU = /(^| )(utca|út|útja|körút|rakpart|sor|köz|fasor|megállóhely|metróállomás|vasútállomás|hév-állomás|autóbusz-állomás|autóbusz-pályaudvar|kocsiszín|járműtelep|kerülete|választókerület|rt\.|zrt\.|nyrt\.|kft\.|szövetség|társaság|egyesület|alapítvány|ostroma|robbantás|merénylet)$|körút$|vállalat|kiadó|villamosvonal|buszvonal|hálózata$/;
+// English titles, lower case: the same subjects, also when the bracket says them ("Deák Ferenc tér (Budapest Metro)").
+const NOT_PLACE_EN = /( street| road| avenue| boulevard| station| stop| line| district| constituency| company| ltd\.?| network)$|^district |district of budapest|budapest metro|railway station/;
+
+/** Why an article with no OSM place is not a place to look at, or null when it may stay. */
+export function notAPlace(e: Pick<Entity, 'titles' | 'types'>, skipped: ReadonlySet<string> = new Set()): string | null {
+  const t = (e.types ?? []).find((x) => NOT_PLACE_TYPES.has(x));
+  if (t) return `type ${t}`;
+  for (const [l, title] of Object.entries(e.titles)) {
+    if (skipped.has(`${l}:${title}`)) return `an area in ${l}`;
+    const full = title.toLowerCase();
+    const bare = full.replace(/\s*\([^)]*\)\s*$/, '');
+    if (l === 'hu' && NOT_PLACE_HU.test(bare)) return `title ${title}`;
+    if (l === 'en' && (NOT_PLACE_EN.test(bare) || NOT_PLACE_EN.test(full))) return `title ${title}`;
+  }
+  return null;
+}
 
 export type Lookups = {
   sitelinks: Map<string, Record<string, string>>; // qid -> titles
@@ -73,8 +100,8 @@ export function unresolvedRefs(places: OsmPlace[], entities: Entity[]): { qids: 
   return { qids: [...needQ].sort(), titles: new Map([...needT].map(([l, s]) => [l, [...s].sort()])) };
 }
 
-export function merge(places: OsmPlace[], entities: Entity[], lookups: Lookups): { places: Place[]; stats: MergeStats } {
-  const stats: MergeStats = { byQid: 0, byTag: 0, byName: 0, viaLookup: 0, standalone: 0 };
+export function merge(places: OsmPlace[], entities: Entity[], lookups: Lookups, skipped: ReadonlySet<string> = new Set()): { places: Place[]; stats: MergeStats } {
+  const stats: MergeStats = { byQid: 0, byTag: 0, byName: 0, viaLookup: 0, standalone: 0, notPlaces: 0 };
   const byQid = new Map<string, Entity>();
   const byTitle = new Map<string, Entity>();
   for (const e of entities) {
@@ -119,6 +146,7 @@ export function merge(places: OsmPlace[], entities: Entity[], lookups: Lookups):
     if (e.used) continue;
     const wiki = toWikiRef(e.titles);
     if (!wiki || !(wiki.hu || wiki.en)) continue;
+    if (notAPlace(e, skipped)) { stats.notPlaces++; continue; }
     const name = (wiki.hu ?? wiki.en)!.replace(/\s*\([^)]*\)\s*$/, '');
     const place: Place = { id: e.qid ? `q${e.qid.slice(1)}` : `a${hashKey(e.key)}`, lat: e.lat, lon: e.lon, cat: 'sights', kind: 'notable', name, wiki };
     if (wiki.hu && wiki.en) {

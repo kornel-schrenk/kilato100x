@@ -40,4 +40,7 @@ export const kinds: Feature = {
     kind = kind === k ? null : k;
     ctx.refresh();
   },
+  reset() {
+    kind = null;
+  },
 };

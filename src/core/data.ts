@@ -31,6 +31,7 @@ export type Meta = {
   counts: Record<Category, number> & { total: number; articles: number };
   boundary: Polygon[]; // Budapest, simplified, [lon, lat] rings
   cells: Record<string, number>; // cell key -> number of places, for every cell that has a file
+  searchGz?: number; // gzipped bytes of search.json, said before the name search downloads it
 };
 
 /** Search index: one row per named place, [name, other name or "", category, lat, lon]. */

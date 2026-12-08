@@ -157,3 +157,14 @@ test('titles: the name, else the brand, else an ATM operator; trimmed', () => {
   assert.equal(placeTitle({ operator: 'OTP Bank' }, food), null);
   assert.equal(placeTitle({ operator: ' OTP Bank ' }, { cat: 'services', kind: 'atm' }), 'OTP Bank');
 });
+
+test('a notable place (an article with no OSM place) weighs as much as a shop, not as a sight', () => {
+  // At 1000 m, no article, closed: only the category counts, 0.20 times 0.5.
+  assert.equal(score(1000, 'sights', false, 'closed', 'notable'), 0.1);
+  assert.equal(score(1000, 'sights', false, 'closed', 'monument'), 0.2);
+  // With an article at 300 m and no hours: 0.40 · 0.7 + 0.25 + 0.20 · 0.5 + 0.15 · 0.5 = 0.705; an OSM sight there scores 0.805.
+  assert.equal(score(300, 'sights', true, null, 'notable'), 0.705);
+  assert.equal(score(300, 'sights', true, null, 'museum'), 0.805);
+  const places = [mk('notable', 100, { cat: 'sights', kind: 'notable', wiki: { hu: 'Cég' } }), mk('museum', 300, { cat: 'sights', kind: 'museum', wiki: { hu: 'Múzeum' } })];
+  assert.deepEqual(nearby(places, C, new Set(), 'relevant', TUE_NOON).map((r) => r.place.id), ['museum', 'notable']);
+});

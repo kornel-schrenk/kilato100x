@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { cachedFetcher, geosearchBox, pageInfo, sitelinks, titleInfo } from '../../pipeline/wikipedia.ts';
 import { enrich } from '../../pipeline/enrich.ts';
-import { merge, type Entity } from '../../pipeline/merge.ts';
+import { merge, notAPlace, type Entity } from '../../pipeline/merge.ts';
 import { parseWikipediaTag, readOsmPlaces, toPlace, type OsmPlace } from '../../pipeline/osm.ts';
 import { simplifyRing, writeData } from '../../pipeline/write.ts';
 import { cellKey, cellOf } from '../../src/core/geo.ts';
@@ -31,9 +31,11 @@ test('recorded answers only: an unrecorded question fails instead of going onlin
 test('Wikipedia joins the OSM places as recorded', async () => {
   const { places, stats, articles, fetchJson } = await run();
   assert.deepEqual(articles, { hu: 58, en: 14, entities: 60 });
-  assert.deepEqual(stats, { byQid: 18, byTag: 0, byName: 0, viaLookup: 17, standalone: 42 });
+  // 21 recorded articles are left out as not places to look at: 4 stops, a school, 10 streets and passages, 2 publishers,
+  // 2 associations, the tram network, a bombing and a constituency (listed in the test of notAPlace below).
+  assert.deepEqual(stats, { byQid: 18, byTag: 0, byName: 0, viaLookup: 17, standalone: 21, notPlaces: 21 });
   assert.equal(fetchJson.stats.fetched, 0);
-  assert.equal(places.length, 854);
+  assert.equal(places.length, 833);
 });
 
 test('the basilica is one sight with its Hungarian and English articles and other languages', async () => {
@@ -63,7 +65,7 @@ test('every place is inside the area, ids are unique, and no article is used twi
     }
   }
   const standalone = places.filter((p) => p.kind === 'notable');
-  assert.equal(standalone.length, 42);
+  assert.equal(standalone.length, 21);
   for (const p of standalone) assert.equal(p.cat, 'sights');
 });
 
@@ -163,6 +165,7 @@ test('written files: a fresh folder is made, old cells go, sizes add up, search 
     assert.equal(meta.counts.food, 1);
     assert.equal(meta.counts.basics, 1);
     assert.equal(meta.counts.articles, 0);
+    assert.equal(meta.searchGz, gzipSync(readFileSync(join(out, 'search.json'), 'utf8')).length, 'the name index size, said before it downloads');
     // The second week has only the second place: the first place's cell file must not linger.
     writeData(out, [b], [[AREA_RING]], { osmDate: 'x', wikiDate: 'y', built: 'z' });
     assert.deepEqual(readdirSync(join(out, 'cells')), [`${cellKey(cellOf(b))}.json`]);
@@ -223,7 +226,7 @@ test('the join: a name joins only sights, culture and stay within 200 m; leftove
   assert.deepEqual(byId.get('s5')?.wiki, { hu: 'Kilenc', other: { fr: 'Neuf' } });
   assert.deepEqual(byId.get('s6')?.wiki, { en: 'Gate', other: { de: 'Tor' } });
   for (const p of out) assert.ok(!('wikidata' in p) && !('wikipediaTag' in p), `${p.id} keeps no OSM reference`);
-  assert.deepEqual(stats, { byQid: 0, byTag: 0, byName: 3, viaLookup: 2, standalone: 3 });
+  assert.deepEqual(stats, { byQid: 0, byTag: 0, byName: 3, viaLookup: 2, standalone: 3, notPlaces: 0 });
   assert.deepEqual(byId.get('q3'), { id: 'q3', lat: at(10), lon: 19.05, cat: 'sights', kind: 'notable', name: 'Kávé', wiki: { hu: 'Kávé' } });
   assert.equal(byId.get('q4')?.name, 'Távoli kapu');
   // FNV-1a of "hu:Régi kút" is 1925025382, "vu3z3a" in base 36 (worked out apart from the code).
@@ -445,4 +448,54 @@ test('the name join also covers culture and stay', () => {
   const { places: out, stats } = merge(places, [ent('Q1', 'Vígszínház'), ent('Q2', 'Gellért Szálló')], { sitelinks: new Map(), titles: new Map() });
   assert.deepEqual(out.map((p) => p.wiki?.hu), ['Vígszínház', 'Gellért Szálló']);
   assert.equal(stats.byName, 2);
+});
+
+test('articles with no OSM place: stops, schools, streets, districts, companies and events stay out; buildings and squares stay', () => {
+  const hu = (title: string, types: string[] = []) => notAPlace({ titles: { hu: title }, types });
+  // Left out in the recorded Deák tér answers, each for its reason.
+  for (const [title, type] of [
+    ['Erzsébet tér autóbusz-pályaudvar', 'rail'], ['Deák Ferenc tér metróállomás', 'rail'], ['Deák Téri Evangélikus Gimnázium', 'edu'],
+  ]) assert.equal(hu(title, [type]), `type ${type}`, title);
+  for (const title of [
+    'Anker köz', 'Harmincad utca', 'Bécsi utca', 'Deák Ferenc utca (Budapest)', 'Andrássy út', 'Nagykörút', 'Belgrád rakpart', 'Városligeti fasor',
+    'Rózsavölgyi és Társa Kiadó', 'Grill Károly Könyvkiadóvállalata', 'Budapest villamosvonal-hálózata', 'Aranykéz utcai robbantás',
+    'Budapesti 1. sz. országgyűlési egyéni választókerület (2014–2026)', 'Budapest XII. kerülete', 'Háttér Társaság', 'Magyar Természetjáró Szövetség',
+    'Ganz és Társa Rt.', 'Timót utca megállóhely', 'Csepel HÉV-állomás', 'Budai Vár ostroma',
+  ]) assert.equal(hu(title), `title ${title}`, title);
+  // Kept: buildings, squares, monuments, bridges, hills, hotels, a courtyard.
+  for (const title of [
+    'Szent István-bazilika (Budapest)', 'Deák Ferenc tér (Budapest)', 'Anker-palota', 'Vörösmarty tér (Budapest)', 'Hősök tere', 'József nádor emlékmű',
+    'Gozsdu-udvar', 'Lánchíd', 'Gellért-hegy', 'Hét választófejedelem szálloda', 'Az Adriai Biztosító Társulat székháza', 'Vigadó tér',
+  ]) assert.equal(hu(title), null, title);
+  // Landmarks and untyped articles are judged by title; a mountain or a hotel type stays.
+  assert.equal(hu('Várhegy (Buda)', ['mountain']), null);
+  assert.equal(hu('Szent István-bazilika (Budapest)', ['landmark']), null);
+  // English titles, also through the bracket.
+  for (const title of ['Váci Street', 'Andrássy Avenue', 'Keleti railway station', 'Deák Ferenc tér (Budapest Metro)', 'Budapest Metro Line 1', 'District V', 'Budapest Transport Company']) {
+    assert.equal(notAPlace({ titles: { en: title } }), `title ${title}`, title);
+  }
+  assert.equal(notAPlace({ titles: { en: "St. Stephen's Basilica" } }), null);
+  // Only Hungarian rules for Hungarian titles: a German "Straße" title is not judged, the Hungarian one is.
+  assert.equal(notAPlace({ titles: { de: 'Váci utca' } }), null);
+  // The other language marked the subject as a whole area: the article that came in without a type stays out too.
+  const skipped = new Set(['hu:Pestszentimre']);
+  assert.equal(notAPlace({ titles: { en: 'Pestszentimre', hu: 'Pestszentimre' } }, skipped), 'an area in hu');
+  assert.equal(notAPlace({ titles: { en: 'Pestszentimre' } }, skipped), null);
+});
+
+test('geosearch remembers the titles it leaves out as areas, and the join leaves the same subject out in the other language', async () => {
+  const f = fakeFetcher(() => ({ query: { geosearch: [
+    { pageid: 1, title: 'Pestszentimre', lat: 47.5, lon: 19.05, type: 'city' },
+    { pageid: 2, title: 'Duna', lat: 47.5, lon: 19.05, type: 'landmark', dim: 9000 },
+    { pageid: 3, title: 'Szobor', lat: 47.5, lon: 19.05, type: 'landmark' },
+  ] } }));
+  const skipped = new Set<string>();
+  const found = await geosearchBox(f, 'hu', { south: 47.45, west: 19.0, north: 47.55, east: 19.15 }, () => {}, skipped);
+  assert.deepEqual(found.map((a) => a.title), ['Szobor']);
+  assert.deepEqual([...skipped].sort(), ['hu:Duna', 'hu:Pestszentimre']);
+  const area: Entity = { key: 'Q1', qid: 'Q1', lat: 47.5, lon: 19.05, titles: { en: 'Pestszentimre', hu: 'Pestszentimre' }, used: false, types: [] };
+  const statue: Entity = { key: 'Q2', qid: 'Q2', lat: 47.5, lon: 19.05, titles: { en: 'Statue', hu: 'Szobor' }, used: false, types: ['landmark'] };
+  const { places, stats } = merge([], [area, statue], { sitelinks: new Map(), titles: new Map() }, skipped);
+  assert.deepEqual(places.map((p) => p.name), ['Szobor']);
+  assert.equal(stats.notPlaces, 1);
 });

@@ -90,8 +90,12 @@ export type Article = { lang: string; pageid: number; title: string; lat: number
 const SKIP_TYPES = new Set(['country', 'state', 'adm1st', 'adm2nd', 'adm3rd', 'city', 'river', 'waterbody', 'forest', 'glacier']);
 const MAX_DIM_M = 3000;
 
-/** Every primary-coordinate article in the box, splitting the box into quarters while a query comes back full. */
-export async function geosearchBox(fetchJson: Fetcher, lang: string, box: Box, log: (s: string) => void = () => {}): Promise<Article[]> {
+/**
+ * Every primary-coordinate article in the box, splitting the box into quarters while a query comes back full.
+ * Articles about whole areas are left out; their "lang:Title" goes into `skipped`, so the join can leave out the same
+ * subject when it arrives through another language's article that carries no type.
+ */
+export async function geosearchBox(fetchJson: Fetcher, lang: string, box: Box, log: (s: string) => void = () => {}, skipped?: Set<string>): Promise<Article[]> {
   const found = new Map<number, Article>();
   const queue: Box[] = [];
   // Start from cells of about 11 by 11 km (the API accepts boxes up to 20 by 20 km), and split the full ones.
@@ -118,8 +122,7 @@ export async function geosearchBox(fetchJson: Fetcher, lang: string, box: Box, l
       continue;
     }
     for (const r of rows) {
-      if (r.type && SKIP_TYPES.has(r.type)) continue;
-      if (r.dim && r.dim > MAX_DIM_M) continue;
+      if ((r.type && SKIP_TYPES.has(r.type)) || (r.dim && r.dim > MAX_DIM_M)) { skipped?.add(`${lang}:${r.title}`); continue; }
       found.set(r.pageid, { lang, pageid: r.pageid, title: r.title, lat: r.lat, lon: r.lon, type: r.type, dim: r.dim });
     }
   }
