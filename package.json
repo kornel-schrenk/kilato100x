@@ -1,0 +1,31 @@
+{
+  "name": "kilato",
+  "version": "0.1.0",
+  "description": "Kilátó, a pocket lookout tower: what is within 1 km of you in Budapest, on a map and in a list.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "data": "node pipeline/build-data.ts",
+    "test": "node --test \"test/unit/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@fontsource/jost": "^5.3.1",
+    "leaflet": "^1.9.4"
+  }
+}

@@ -1,0 +1,110 @@
+// Opening hours: a table of cases worked out by hand from the OSM opening_hours specification.
+// Each row names the value, the Budapest wall-clock moment, and the answer a careful person reading the value would give.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { budapestLocal, easter, hoursAt, hungarianHoliday, parseHours, weekdayOf, type Local } from '../../src/core/hours.ts';
+
+const at = (iso: string): Local => {
+  const [date, time] = iso.split(' ');
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = time.split(':').map(Number);
+  return { y, m, d, wd: weekdayOf(y, m, d), min: hh * 60 + mm };
+};
+
+// 2026-12-08 is a Tuesday. 2026-12-12 a Saturday. 2026-12-13 a Sunday. 2026-12-25 (Friday) and 2027-03-15 (Monday) are holidays.
+type Case = [value: string, when: string, state: 'open' | 'closed' | 'unclear', extra?: { until?: string; opensAt?: string; allDay?: boolean }];
+const CASES: Case[] = [
+  // 1-4: a weekday range, at the edges
+  ['Mo-Fr 08:00-18:00', '2026-12-08 17:59', 'open', { until: '18:00' }],
+  ['Mo-Fr 08:00-18:00', '2026-12-08 18:00', 'closed'],
+  ['Mo-Fr 08:00-18:00', '2026-12-08 07:59', 'closed', { opensAt: '08:00' }],
+  ['Mo-Fr 08:00-18:00', '2026-12-12 12:00', 'closed'],
+  // 5-6: lunch break, back-to-back spans followed to the real closing time
+  ['Mo-Fr 08:00-12:00,13:00-17:00', '2026-12-08 12:30', 'closed', { opensAt: '13:00' }],
+  ['Mo-Fr 08:00-12:00,12:00-17:00', '2026-12-08 11:00', 'open', { until: '17:00' }],
+  // 7-9: past midnight
+  ['Mo-Su 10:00-02:00', '2026-12-12 01:59', 'open', { until: '02:00' }],
+  ['Mo-Su 10:00-02:00', '2026-12-12 02:00', 'closed', { opensAt: '10:00' }],
+  ['Fr 18:00-26:00', '2026-12-12 01:00', 'open', { until: '02:00' }], // Friday's hours run into Saturday
+  // 10: a Friday night span is not open on Monday morning
+  ['Fr 22:00-04:00', '2026-12-07 01:00', 'closed'],
+  // 11-12: a later rule replaces an earlier one on the days it selects
+  ['Mo-Sa 09:00-20:00; Sa 10:00-14:00', '2026-12-12 09:30', 'closed', { opensAt: '10:00' }],
+  ['Mo-Sa 09:00-20:00; Sa 10:00-14:00', '2026-12-08 09:30', 'open', { until: '20:00' }],
+  // 13-14: public holidays
+  ['Mo-Fr 08:00-18:00; PH off', '2026-12-25 10:00', 'closed'],
+  ['Mo-Su 08:00-20:00; PH 10:00-14:00', '2027-03-15 09:00', 'closed', { opensAt: '10:00' }],
+  // 15: a weekday rule still applies on a holiday when the value never mentions PH
+  ['Mo-Fr 08:00-18:00', '2026-12-25 10:00', 'open', { until: '18:00' }],
+  // 16-17: always open, and an "off" day
+  ['24/7', '2026-12-13 03:00', 'open', { allDay: true }],
+  ['Mo-Sa 10:00-18:00; Su off', '2026-12-13 12:00', 'closed'],
+  // 18-19: seasons
+  ['Apr-Oct Mo-Su 10:00-18:00; Nov-Mar Mo-Su 10:00-16:00', '2026-12-08 17:00', 'closed'],
+  ['Apr-Oct Mo-Su 10:00-18:00; Nov-Mar Mo-Su 10:00-16:00', '2026-07-01 17:00', 'open', { until: '18:00' }],
+  // 20: a date range across the year end
+  ['Dec 24-Jan 06 off; Mo-Fr 09:00-17:00', '2026-12-08 10:00', 'open', { until: '17:00' }],
+  // 21: daylight saving: 2027-03-28 is the Sunday the clocks go from 02:00 to 03:00; 03:30 wall clock is inside 01:00-04:00
+  ['Su 01:00-04:00', '2027-03-28 03:30', 'open', { until: '04:00' }],
+  // 22-23: tolerated spellings
+  ['Mon-Fri 8:00-17:00', '2026-12-08 08:30', 'open', { until: '17:00' }],
+  ['Mo-Fr: 08:00-17:00', '2026-12-08 08:30', 'open', { until: '17:00' }],
+  // 24: a weekday range that wraps the week
+  ['Fr-Mo 12:00-22:00', '2026-12-13 13:00', 'open', { until: '22:00' }],
+  // 25: an additional rule adds to the day
+  ['Mo-Fr 08:00-12:00, We 14:00-18:00', '2026-12-09 15:00', 'open', { until: '18:00' }],
+  // 26-31: values the parser must not guess at
+  ['Mo-Fr 09:00-17:00 "by appointment"', '2026-12-08 10:00', 'unclear'],
+  ['sunrise-sunset', '2026-12-08 10:00', 'unclear'],
+  ['Mo-Fr 10:00-18:00; SH off', '2026-12-08 10:00', 'unclear'],
+  ['Mo-Su 11:00-22:30+', '2026-12-08 12:00', 'unclear'],
+  ['Mo-Fr 08:00-17:00 || "by appointment"', '2026-12-08 10:00', 'unclear'],
+  ['week 01-53/2 Fr 09:00-17:00', '2026-12-11 10:00', 'unclear'],
+  // 32: a later rule that selects the day hours run into is not settled by the spec, so no answer
+  // A later normal rule for the day cancels the run-on from the night before (specification example); an additional rule keeps it.
+  ['Mo-Fr 22:00-03:00; Sa 12:00-14:00', '2026-12-12 01:00', 'closed', { opensAt: '12:00' }],
+  ['Sa 16:00-03:00; Su 16:00-23:00', '2026-12-13 01:00', 'closed', { opensAt: '16:00' }],
+  ['Sa 16:00-03:00, Su 16:00-23:00', '2026-12-13 01:00', 'open', { until: '03:00' }],
+  // 33-34: 24 December: unsure whether PH applies, so a PH rule only answers when both readings agree
+  ['Mo-Su 08:00-20:00; PH off', '2026-12-24 10:00', 'unclear'],
+  ['Mo-Su 08:00-20:00; PH off', '2026-12-24 21:00', 'closed'],
+];
+
+const hhmm = (min: number | undefined) => (min == null ? undefined : `${String(Math.floor((min % 1440) / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
+
+for (const [i, [value, when, state, extra]] of CASES.entries()) {
+  test(`hours ${i + 1}: "${value}" at ${when} is ${state}`, () => {
+    const r = hoursAt(parseHours(value), at(when));
+    assert.equal(r.state, state, `reason: ${r.reason ?? '-'}`);
+    if (extra?.until) assert.equal(hhmm(r.until), extra.until);
+    if (extra?.opensAt) assert.equal(hhmm(r.opensAt), extra.opensAt);
+    if (extra?.allDay) assert.equal(r.allDay, true);
+  });
+}
+
+test('the table has at least 25 hand-worked cases', () => assert.ok(CASES.length >= 25));
+
+test('Easter and the Hungarian public holidays', () => {
+  assert.deepEqual(easter(2026), { m: 4, d: 5 });
+  assert.deepEqual(easter(2027), { m: 3, d: 28 });
+  assert.equal(hungarianHoliday(2026, 4, 3), true); // Good Friday
+  assert.equal(hungarianHoliday(2026, 4, 6), true); // Easter Monday
+  assert.equal(hungarianHoliday(2026, 5, 25), true); // Whit Monday
+  assert.equal(hungarianHoliday(2026, 10, 23), true);
+  assert.equal(hungarianHoliday(2026, 12, 24), 'unsure');
+  assert.equal(hungarianHoliday(2026, 12, 8), false);
+});
+
+test('Budapest wall clock, whatever the machine time zone', () => {
+  // 2026-07-01 10:30 UTC is 12:30 in Budapest (summer time); 2026-12-08 10:30 UTC is 11:30 (winter time).
+  assert.deepEqual(budapestLocal(new Date('2026-07-01T10:30:00Z')), { y: 2026, m: 7, d: 1, wd: 2, min: 12 * 60 + 30 });
+  assert.deepEqual(budapestLocal(new Date('2026-12-08T10:30:00Z')), { y: 2026, m: 12, d: 8, wd: 1, min: 11 * 60 + 30 });
+});
+
+test('parse failures are reported, never thrown', () => {
+  for (const v of ['', '   ', 'xyz', 'Mo-', '25:00-26:00', 'Mo-Fr 08:00', '"closed for renovation"', 'Feb 30 off']) {
+    const p = parseHours(v);
+    assert.equal(p.ok, false, v);
+  }
+});
