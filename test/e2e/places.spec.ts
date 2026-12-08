@@ -44,8 +44,10 @@ test('nearest first by default, most relevant on the switch, and a filter works 
 test('a place shows open now and its Wikipedia links, with language codes', async ({ page }) => {
   await openAt(page);
   await page.locator('[data-order=relevant]').click();
-  const first = page.locator('#list .row').first();
-  await expect(first.locator('.wiki')).toBeVisible();
+  await expect(page.locator('#list .row').first().locator('.wiki')).toBeVisible();
+  // The first row with an English article among the top ones (which row leads changes with the time: open now counts).
+  const first = page.locator('#list .row').filter({ has: page.locator('.wiki', { hasText: 'EN' }) }).first();
+  await expect(first).toBeVisible();
   await first.locator('.row-main').click();
   const sheet = page.locator('#detail');
   await expect(sheet).toBeVisible();
