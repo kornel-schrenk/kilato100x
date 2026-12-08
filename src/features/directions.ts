@@ -6,8 +6,8 @@ import type { Place } from '../core/nearby.ts';
 import type { Feature } from './api.ts';
 
 const TEXT = {
-  hu: { button: 'Útvonal', privacy: 'Az Útvonal gomb a térképalkalmazásodat nyitja meg a hely címével. A te helyzeted nincs benne.' },
-  en: { button: 'Directions', privacy: 'Directions opens your maps app with the place as the destination. Your own position is not in the link.' },
+  hu: { button: 'Útvonal', privacy: 'Az Útvonal gomb a telefon térképalkalmazását nyitja meg a hellyel mint úti céllal (számítógépen az openstreetmap.org-ot). A te helyzeted nincs a linkben.' },
+  en: { button: 'Directions', privacy: 'Directions opens your phone\'s maps app with the place as the destination (on a computer, openstreetmap.org). Your own position is not in the link.' },
 } as const;
 
 export function directionsUrl(p: Place, label: string, ua: string): string {

@@ -90,7 +90,10 @@ document.body.innerHTML = `
         </div>
         <p class="caption" id="count-label"></p>
       </div>
-      <div class="chips" id="chips" role="group"></div>
+      <div class="chiprow">
+        <div class="lead-tools" id="lead-tools" hidden></div>
+        <div class="chips" id="chips" role="group"></div>
+      </div>
       <div class="chips tools" id="tools" role="group" hidden></div>
       <p class="notice" id="notice" hidden></p>
       <ol class="list" id="list"></ol>
@@ -293,7 +296,7 @@ function hoursText(h: HoursStatus | null): { text: string; cls: string } | null 
 
 function distanceHtml(m: number): string {
   const r = roundDistance(m);
-  return r === 0 ? `<b>${t().here}</b>` : `<b>${r}</b><small>m</small>`;
+  return r === 0 ? `<b class="word">${t().here}</b>` : `<b>${r}</b><small>m</small>`;
 }
 
 // ---------- optional features (src/features) ----------
@@ -318,9 +321,43 @@ function withFeatures(rows: Row[]): Row[] {
 function renderTools() {
   const tools = $('#tools');
   const html = FEATURES.filter((f) => f.slot !== 'chips').map((f) => f.tools?.(featureCtx) ?? '').join('');
+  const scrolled = tools.scrollLeft;
   tools.innerHTML = html;
   tools.hidden = !html || state.outside;
+  keepInView(tools, scrolled);
 }
+
+/** A chip row redrawn keeps where it was scrolled to, and scrolls just enough to show its first active chip. */
+function keepInView(row: HTMLElement, scrolled: number) {
+  row.scrollLeft = scrolled;
+  const on = row.querySelector<HTMLElement>('.chip.on:not([data-cat=""])');
+  if (on) {
+    // Keep a margin past the edge fade when the chip fits with it, and centre the chip when it does not.
+    const left = on.offsetLeft - row.offsetLeft, right = left + on.offsetWidth;
+    const pad = Math.max(0, Math.min(32, (row.clientWidth - on.offsetWidth) / 2));
+    if (left - pad < row.scrollLeft) row.scrollLeft = left - pad;
+    else if (right + pad > row.scrollLeft + row.clientWidth) row.scrollLeft = right + pad - row.clientWidth;
+  }
+  markEdges(row);
+}
+
+/** Fade the edge of a chip row that has more chips past it. */
+function markEdges(row: HTMLElement) {
+  const max = row.scrollWidth - row.clientWidth;
+  row.classList.toggle('more-left', row.scrollLeft > 2);
+  row.classList.toggle('more-right', row.scrollLeft < max - 2);
+}
+
+for (const row of [$('#chips'), $('#tools')]) {
+  row.addEventListener('scroll', () => markEdges(row), { passive: true });
+  // A mouse wheel scrolls a chip row sideways, so a desktop user can reach every chip without a trackpad.
+  row.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || row.scrollWidth <= row.clientWidth) return;
+    row.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+}
+new ResizeObserver(() => { markEdges($('#chips')); markEdges($('#tools')); }).observe($('#chips'));
 
 function rowHtml(row: Row): string {
   const p = row.place;
@@ -371,11 +408,16 @@ function renderChips() {
   const chips = $('#chips');
   const all = `<button type="button" class="chip${state.active.size ? '' : ' on'}" data-cat="" aria-pressed="${!state.active.size}">${esc(s.all)}</button>`;
   const lead = FEATURES.filter((f) => f.slot === 'chips').map((f) => f.tools?.(featureCtx) ?? '').join('');
-  chips.innerHTML = (lead ? `${lead}<span class="chip-sep" aria-hidden="true"></span>` : '') + all + CATEGORIES.map((c) => {
+  const leadBox = $('#lead-tools');
+  leadBox.innerHTML = lead;
+  leadBox.hidden = !lead;
+  const scrolled = chips.scrollLeft;
+  chips.innerHTML = all + CATEGORIES.map((c) => {
     const on = state.active.has(c);
     const n = state.counts[c] ?? 0;
     return `<button type="button" class="chip${on ? ' on' : ''}${n ? '' : ' zero'}" data-cat="${c}" aria-pressed="${on}" style="--cat:${CATEGORY_COLOR[c]}">${categoryIcon(c, 16)}<span>${esc(s.categories[c])}</span><em>${n}</em></button>`;
   }).join('');
+  keepInView(chips, scrolled);
 }
 
 function renderOrder() {
@@ -659,8 +701,6 @@ $('#search-results').addEventListener('click', (e) => {
   state.selected = b.dataset.id!;
 });
 $('#chips').addEventListener('click', (e) => {
-  const tool = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
-  if (tool) { FEATURES.find((f) => f.id === tool.dataset.feature)?.onTool?.(tool, featureCtx); return; }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cat]');
   if (!b) return;
   const c = b.dataset.cat as Category | '';
@@ -669,6 +709,10 @@ $('#chips').addEventListener('click', (e) => {
   else state.active.add(c);
   state.shown = PAGE;
   scheduleBuild(true);
+});
+$('#lead-tools').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
+  if (b) FEATURES.find((f) => f.id === b.dataset.feature)?.onTool?.(b, featureCtx);
 });
 $('#tools').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
