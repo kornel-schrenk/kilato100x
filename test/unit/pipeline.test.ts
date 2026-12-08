@@ -89,3 +89,8 @@ test('written files: each place in the cell that holds it, counts that add up, a
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+test('the Wikipedia step gives up at its deadline instead of waiting on', async () => {
+  const fetchJson = cachedFetcher(mkdtempSync(join(tmpdir(), 'kilato-wiki-')), { deadlineMs: -1 });
+  await assert.rejects(fetchJson('https://hu.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=0|0'), /giving up/);
+});

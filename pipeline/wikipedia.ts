@@ -1,6 +1,7 @@
 // Geotagged Wikipedia articles in Budapest, from the Hungarian and English Wikipedia, with their links to other languages.
 //
-// Polite by design: one request at a time, `maxlag`, a User-Agent that names the tool, a timeout and three tries.
+// Polite by design: one request at a time, `maxlag`, a User-Agent that names the tool, a 30 s timeout per request,
+// up to six tries with long waits when Wikipedia says it is busy, and a 20-minute limit for the whole step.
 // Every answer is cached on disk by URL, so a rebuild in the same week reuses it, and tests replay recorded answers.
 
 import { createHash } from 'node:crypto';
@@ -22,9 +23,15 @@ class Retryable extends Error {
 const PAUSE_MS = { search: 4000, other: 200 };
 const BACKOFF_MS = [10_000, 30_000, 60_000, 120_000, 240_000, 300_000];
 
-export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?: (s: string) => void } = {}): Fetcher & { stats: { hits: number; fetched: number } } {
+// The whole Wikipedia step gives up after 20 minutes. A failed weekly build publishes nothing, so the page keeps last
+// week's data and, after 10 days, says the rebuild may have stalled.
+export const WIKI_DEADLINE_MS = 20 * 60_000;
+
+export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?: (s: string) => void; deadlineMs?: number } = {}): Fetcher & { stats: { hits: number; fetched: number } } {
   mkdirSync(cacheDir, { recursive: true });
   const stats = { hits: 0, fetched: 0 };
+  const giveUpAt = Date.now() + (opts.deadlineMs ?? WIKI_DEADLINE_MS);
+  const late = () => { if (Date.now() > giveUpAt) throw new Error(`Wikipedia step over ${Math.round((opts.deadlineMs ?? WIKI_DEADLINE_MS) / 60_000)} minutes; giving up`); };
   const fn = async (url: string) => {
     const file = join(cacheDir, createHash('sha1').update(url).digest('hex') + '.json');
     if (existsSync(file)) {
@@ -35,6 +42,7 @@ export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?:
     const isSearch = url.includes('list=geosearch');
     let lastErr: unknown;
     for (let attempt = 0; attempt <= BACKOFF_MS.length; attempt++) {
+      late();
       try {
         const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, 'Api-User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30_000) });
         if (res.status === 429 || res.status >= 500) {
@@ -56,7 +64,7 @@ export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?:
         lastErr = e;
         const retryable = e instanceof Retryable || (e as Error).name === 'TimeoutError' || (e as Error).name === 'TypeError';
         if (!retryable || attempt === BACKOFF_MS.length) break;
-        const wait = Math.max((e as Retryable).waitMs ?? 0, BACKOFF_MS[attempt]);
+        const wait = Math.min(Math.max((e as Retryable).waitMs ?? 0, BACKOFF_MS[attempt]), Math.max(0, giveUpAt - Date.now()));
         opts.log?.(`waiting ${wait / 1000} s after ${(e as Error).message}`);
         await sleep(wait);
       }
