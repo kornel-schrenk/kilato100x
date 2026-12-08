@@ -73,7 +73,7 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-type Row = { id: string; lat: number; lon: number; cat: string; wiki: boolean; distance: number };
+type Row = { id: string; lat: number; lon: number; cat: string; kind: string; open: string | null; wiki: boolean; distance: number };
 export const rows = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { rows(): Row[] } }).kilato.rows());
 export const markers = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { markers(): string[] } }).kilato.markers());
 

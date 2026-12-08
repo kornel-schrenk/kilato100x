@@ -249,3 +249,18 @@ a { color: var(--teal); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- optional features (src/features) ---------- */
+
+.chips.tools { padding-top: 0; }
+.chip.tool { min-height: 44px; font-size: 0.86rem; }
+.chip.tool.on em { color: inherit; opacity: 0.8; }
+.chip.open-now .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px rgba(27, 111, 120, 0.18); }
+.chip.open-now.on { background: var(--teal); border-color: var(--teal); color: var(--panel); }
+.chip.open-now.on .dot { background: var(--panel); box-shadow: none; }
+.chip.kind.on { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.directions {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; margin-top: 0.75rem; border-radius: 999px;
+  border: 2px solid var(--ink); color: var(--ink); text-decoration: none; font: 800 0.95rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em;
+}
+.directions:active { transform: scale(0.98); }

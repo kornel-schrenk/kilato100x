@@ -7,6 +7,8 @@ import { CATEGORIES, type Category } from './core/categories.ts';
 import { fromRecord, type CellFile, type Meta, type SearchRow } from './core/data.ts';
 import { cellKey, cellsForCircle, distanceM, inPolygons, RADIUS_M, roundDistance, type LatLon } from './core/geo.ts';
 import { budapestLocal, formatMinutes, parseHours, type HoursStatus } from './core/hours.ts';
+import { FEATURES } from './features/index.ts';
+import type { FeatureCtx } from './features/api.ts';
 import { CATEGORY_WEIGHT, hasWiki, nearby, type Order, type Place, type Row } from './core/nearby.ts';
 import { displayName, fold, phoneLanguage, uiLanguage, wikiLinks, type UiLang } from './core/text.ts';
 import { kindLabel, STRINGS } from './i18n.ts';
@@ -39,7 +41,8 @@ const state = {
   active: new Set<Category>(),
   order: 'nearest' as Order,
   selected: null as string | null,
-  rows: [] as Row[],
+  baseRows: [] as Row[], // in the circle, after the category chips and the order
+  rows: [] as Row[], // what the list and the map show: baseRows after the optional features
   counts: {} as Record<Category, number>,
   shown: PAGE,
   loadError: false,
@@ -87,6 +90,7 @@ document.body.innerHTML = `
         </div>
       </div>
       <div class="chips" id="chips" role="group"></div>
+      <div class="chips tools" id="tools" role="group" hidden></div>
       <p class="notice" id="notice" hidden></p>
       <ol class="list" id="list"></ol>
       <div class="more" id="more"></div>
@@ -260,7 +264,8 @@ async function build() {
   const all = nearby(placesAround(c), c, new Set(), 'nearest', now);
   state.counts = Object.fromEntries(CATEGORIES.map((k) => [k, 0])) as Record<Category, number>;
   for (const r of all) state.counts[r.place.cat]++;
-  state.rows = nearby(placesAround(c), c, state.active, state.order, now);
+  state.baseRows = nearby(placesAround(c), c, state.active, state.order, now);
+  state.rows = withFeatures(state.baseRows);
   renderResults();
   drawMap();
   if (state.selected) renderDetail();
@@ -284,6 +289,32 @@ function hoursText(h: HoursStatus | null): { text: string; cls: string } | null 
 function distanceHtml(m: number): string {
   const r = roundDistance(m);
   return r === 0 ? `<b>${t().here}</b>` : `<b>${r}</b><small>m</small>`;
+}
+
+// ---------- optional features (src/features) ----------
+
+const featureCtx: FeatureCtx = {
+  ui: () => state.ui,
+  active: () => state.active,
+  refresh: () => {
+    state.rows = withFeatures(state.baseRows);
+    state.shown = PAGE;
+    renderResults();
+    drawMap();
+    if (state.selected) renderDetail();
+  },
+  esc: (x: string) => esc(x),
+};
+
+function withFeatures(rows: Row[]): Row[] {
+  return FEATURES.reduce((r, f) => (f.filter ? f.filter(r, featureCtx) : r), rows);
+}
+
+function renderTools() {
+  const tools = $('#tools');
+  const html = FEATURES.map((f) => f.tools?.(featureCtx) ?? '').join('');
+  tools.innerHTML = html;
+  tools.hidden = !html || state.outside;
 }
 
 function rowHtml(row: Row): string {
@@ -325,6 +356,7 @@ function renderResults() {
   list.innerHTML = state.rows.slice(0, state.shown).map(rowHtml).join('');
   $('#more').innerHTML = state.rows.length > state.shown ? `<button type="button" class="pill" id="btn-more">+ ${state.rows.length - state.shown}</button>` : '';
   renderChips();
+  renderTools();
   renderOrder();
   renderAge();
 }
@@ -401,6 +433,7 @@ function renderDetail() {
       ${h ? `<p class="hours ${h.cls}">${esc(h.text)}</p>` : ''}
       ${p.hours ? `<details class="raw"><summary>${esc(s.hoursRaw)}</summary><code>${esc(p.hours)}</code><p>${esc(s.hoursNote)}</p></details>` : ''}
       ${links.length ? `<div class="wiki-links">${links.map((l) => `<a class="wiki-link" href="${esc(l.url)}" target="_blank" rel="noopener" lang="${esc(l.lang)}"><span class="code">${esc(l.lang.toUpperCase())}</span><span class="t">${esc(l.title)}</span>${ICON.arrow}</a>`).join('')}</div>` : ''}
+      ${FEATURES.map((f) => f.detail?.(p, featureCtx) ?? '').join('')}
     </div>`;
   $('#btn-detail-close').onclick = () => select(null);
 }
@@ -558,7 +591,7 @@ function openAbout() {
     <div class="about-head">${TOWER}<h2>${esc(s.aboutTitle)}</h2><button class="round" id="btn-about-close" type="button">${ICON.close}<span class="sr">${esc(s.close)}</span></button></div>
     <p>${esc(s.aboutBody)}</p>
     <h3>${esc(s.privacyTitle)}</h3>
-    <ul class="privacy">${s.privacy.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <ul class="privacy">${[...s.privacy, ...FEATURES.flatMap((f) => (f.privacy ? [f.privacy(state.ui)] : []))].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <h3>${esc(s.language)}</h3>
     <div class="order lang-choice" role="radiogroup">
       <button type="button" role="radio" data-lang="hu" class="${state.ui === 'hu' ? 'on' : ''}" aria-checked="${state.ui === 'hu'}">Magyar</button>
@@ -629,6 +662,11 @@ $('#chips').addEventListener('click', (e) => {
   state.shown = PAGE;
   scheduleBuild(true);
 });
+$('#tools').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
+  if (!b) return;
+  FEATURES.find((f) => f.id === b.dataset.feature)?.onTool?.(b, featureCtx);
+});
 $('.order').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-order]');
   if (!b) return;
@@ -676,7 +714,7 @@ loadMeta()
 // A read-only view of what the list and the map show, for the end-to-end tests. It sends nothing and changes nothing.
 Object.defineProperty(window, 'kilato', {
   value: Object.freeze({
-    rows: () => state.rows.map((r) => ({ id: r.place.id, lat: r.place.lat, lon: r.place.lon, cat: r.place.cat, wiki: !!r.place.wiki, distance: r.distance })),
+    rows: () => state.rows.map((r) => ({ id: r.place.id, lat: r.place.lat, lon: r.place.lon, cat: r.place.cat, kind: r.place.kind, open: r.hours?.state ?? null, wiki: !!r.place.wiki, distance: r.distance })),
     center: () => (state.center ? { ...state.center } : null),
     markers: () => [...markers.keys()],
     mode: () => state.mode,
