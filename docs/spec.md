@@ -62,6 +62,10 @@ Examples, worked by hand in `test/unit/nearby.test.ts`:
 
 Category filters apply before either order. With no filter on, every category shows.
 
+The numbers on the chips follow one rule: a category chip counts that category in the circle, and a kind chip counts that
+kind in the chosen category. Neither changes when "Open now" is switched on. "Open now" counts the open places in what
+the other chips have chosen.
+
 ## Open now
 
 The page reads OSM `opening_hours` with its own parser (`src/core/hours.ts`). The rule is **unknown over wrong**. The

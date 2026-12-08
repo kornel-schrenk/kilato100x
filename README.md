@@ -17,8 +17,9 @@ Kilátó ("lookout" in Hungarian) is one static web page. Open it, allow locatio
 - **Hungarian or English**, following the phone, with a switch in the page.
 - **Names as OpenStreetMap has them**, with the name in the page's language underneath when it differs.
 
-If location is off, tap or drag the map, or search a place by name. Outside Budapest the page says it covers Budapest
-only for now.
+If location is off, tap or drag the map, or search a place by name. While the page follows your location, a tap on the
+map only closes the open place, so a stray thumb never loses your position; drag the map to look somewhere else. Outside
+Budapest the page says it covers Budapest only for now.
 
 ## Run it
 
