@@ -27,9 +27,14 @@ const BACKOFF_MS = [10_000, 30_000, 60_000, 120_000, 240_000, 300_000];
 // week's data and, after 10 days, says the rebuild may have stalled.
 export const WIKI_DEADLINE_MS = 20 * 60_000;
 
-export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?: (s: string) => void; deadlineMs?: number } = {}): Fetcher & { stats: { hits: number; fetched: number } } {
+// `waits` exists for the tests, which cannot sit through real pauses: they pass short ones.
+export type Waits = { pause: { search: number; other: number }; backoff: number[] };
+
+export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?: (s: string) => void; deadlineMs?: number; waits?: Waits } = {}): Fetcher & { stats: { hits: number; fetched: number } } {
   mkdirSync(cacheDir, { recursive: true });
   const stats = { hits: 0, fetched: 0 };
+  const pause = opts.waits?.pause ?? PAUSE_MS;
+  const backoff = opts.waits?.backoff ?? BACKOFF_MS;
   const giveUpAt = Date.now() + (opts.deadlineMs ?? WIKI_DEADLINE_MS);
   const late = () => { if (Date.now() > giveUpAt) throw new Error(`Wikipedia step over ${Math.round((opts.deadlineMs ?? WIKI_DEADLINE_MS) / 60_000)} minutes; giving up`); };
   const fn = async (url: string) => {
@@ -41,7 +46,7 @@ export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?:
     if (opts.offline) throw new Error(`not in the recorded answers: ${url}`);
     const isSearch = url.includes('list=geosearch');
     let lastErr: unknown;
-    for (let attempt = 0; attempt <= BACKOFF_MS.length; attempt++) {
+    for (let attempt = 0; attempt <= backoff.length; attempt++) {
       late();
       try {
         const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, 'Api-User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30_000) });
@@ -58,13 +63,13 @@ export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?:
         if (json.error) throw new Error(`API error ${code}: ${json.error.info}`);
         writeFileSync(file, JSON.stringify(json));
         stats.fetched++;
-        await sleep(isSearch ? PAUSE_MS.search : PAUSE_MS.other);
+        await sleep(isSearch ? pause.search : pause.other);
         return json;
       } catch (e) {
         lastErr = e;
         const retryable = e instanceof Retryable || (e as Error).name === 'TimeoutError' || (e as Error).name === 'TypeError';
-        if (!retryable || attempt === BACKOFF_MS.length) break;
-        const wait = Math.min(Math.max((e as Retryable).waitMs ?? 0, BACKOFF_MS[attempt]), Math.max(0, giveUpAt - Date.now()));
+        if (!retryable || attempt === backoff.length) break;
+        const wait = Math.min(Math.max((e as Retryable).waitMs ?? 0, backoff[attempt]), Math.max(0, giveUpAt - Date.now()));
         opts.log?.(`waiting ${wait / 1000} s after ${(e as Error).message}`);
         await sleep(wait);
       }

@@ -6,7 +6,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { cachedFetcher, geosearchBox, sitelinks, titleInfo } from '../../pipeline/wikipedia.ts';
+import { cachedFetcher, geosearchBox, pageInfo, sitelinks, titleInfo } from '../../pipeline/wikipedia.ts';
 import { enrich } from '../../pipeline/enrich.ts';
 import { merge, type Entity } from '../../pipeline/merge.ts';
 import { parseWikipediaTag, readOsmPlaces, toPlace, type OsmPlace } from '../../pipeline/osm.ts';
@@ -320,4 +320,124 @@ test('the whole Wikipedia step on a hand-made world: an OSM wikipedia tag no geo
   const { places, stats } = await enrich(f, osm, [[AREA_RING]]);
   assert.deepEqual(places[0].wiki, { hu: 'Kapu', other: { de: 'Tor' } });
   assert.equal(stats.viaLookup, 1);
+});
+
+// The live request code, on a stand-in for fetch: the weekly build depends on it to get past Wikipedia's rate limits.
+const stubFetch = (answers: (() => Response)[]) => {
+  const calls: { url: string; headers: Record<string, string> }[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+    calls.push({ url: String(url), headers: (init?.headers ?? {}) as Record<string, string> });
+    const next = answers.shift();
+    if (!next) throw new Error('the test gave no more answers');
+    return next();
+  }) as typeof fetch;
+  return { calls, restore: () => { globalThis.fetch = real; } };
+};
+const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) => () => new Response(JSON.stringify(body), { status, headers });
+const fails = (name: string) => () => { const e = new Error(name); e.name = name; throw e; };
+const QUICK = (n: number) => ({ pause: { search: 0, other: 0 }, backoff: Array(n).fill(1) });
+const URL1 = 'https://hu.wikipedia.org/w/api.php?action=query&titles=Budapest';
+
+test('the fetcher: one request per question, then the cache; the builder named in both User-Agent headers', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kilato-wiki-'));
+  const stub = stubFetch([reply({ ok: 1 })]);
+  try {
+    const f = cachedFetcher(dir, { waits: QUICK(0) });
+    assert.deepEqual(await f(URL1), { ok: 1 });
+    assert.deepEqual(await f(URL1), { ok: 1 });
+    assert.deepEqual(f.stats, { hits: 1, fetched: 1 });
+    assert.equal(stub.calls.length, 1);
+    assert.equal(readdirSync(dir).length, 1);
+    const h = stub.calls[0].headers;
+    assert.equal(typeof h['User-Agent'], 'string');
+    assert.equal(h['User-Agent'], h['Api-User-Agent']);
+    assert.match(h['User-Agent'], process.env.KILATO_UA ? /./ : /^Kilato-data-builder\//);
+  } finally {
+    stub.restore();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the fetcher asks again after busy answers, server errors, timeouts and dropped connections, and honours Retry-After', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kilato-wiki-'));
+  const stub = stubFetch([
+    reply({}, 429, { 'retry-after': '0.06' }), reply({}, 503), reply({ error: { code: 'maxlag' } }),
+    reply({ error: { code: 'cirrussearch-too-busy-error' } }), reply({ error: { code: 'ratelimited' } }),
+    fails('TimeoutError'), fails('TypeError'), reply({ ok: 2 }),
+  ]);
+  try {
+    const f = cachedFetcher(dir, { waits: QUICK(7) });
+    const started = Date.now();
+    assert.deepEqual(await f(URL1), { ok: 2 });
+    assert.ok(Date.now() - started >= 55, `waited ${Date.now() - started} ms; Retry-After asked for 60`);
+    assert.equal(stub.calls.length, 8);
+    assert.deepEqual(f.stats, { hits: 0, fetched: 1 });
+  } finally {
+    stub.restore();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the fetcher does not ask again after a plain error, and gives up when its waits run out', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kilato-wiki-'));
+  const stub = stubFetch([reply({}, 404), reply({ error: { code: 'badtitle', info: 'Bad title' } }), fails('SyntaxError'), reply({}, 502), reply({}, 502), reply({}, 502)]);
+  try {
+    const f = cachedFetcher(dir, { waits: QUICK(2) });
+    await assert.rejects(f(URL1), /HTTP 404 for https:\/\/hu\.wikipedia\.org/);
+    await assert.rejects(f(URL1), /API error badtitle: Bad title/);
+    await assert.rejects(f(URL1), /SyntaxError/);
+    assert.equal(stub.calls.length, 3, 'one request each');
+    await assert.rejects(f(URL1), /HTTP 502/);
+    assert.equal(stub.calls.length, 6, 'the first try and two more');
+    assert.equal(readdirSync(dir).length, 0, 'nothing failed is cached');
+  } finally {
+    stub.restore();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('batches: nothing asked for nothing, 50 in one request, 51 in two', async () => {
+  const empty = fakeFetcher(() => ({ entities: {}, query: { pages: [] } }));
+  await sitelinks(empty, []);
+  await titleInfo(empty, 'de', []);
+  await pageInfo(empty, 'hu', []);
+  assert.equal(empty.asked.length, 0);
+  const s = fakeFetcher(() => ({ entities: {} }));
+  await sitelinks(s, Array.from({ length: 50 }, (_, i) => `Q${i + 1}`));
+  assert.equal(s.asked.length, 1);
+  const t = fakeFetcher(() => ({ query: { pages: [] } }));
+  await titleInfo(t, 'de', Array.from({ length: 51 }, (_, i) => `T${i}`));
+  assert.deepEqual(t.asked.map((u) => u.searchParams.get('titles')!.split('|').length), [50, 1]);
+});
+
+test('page info across continued answers keeps the Wikidata id and gathers every language link', async () => {
+  let n = 0;
+  const f = fakeFetcher(() => (n++ === 0
+    ? { query: { pages: [{ pageid: 1, pageprops: { wikibase_item: 'Q5' }, langlinks: [{ lang: 'de', title: 'Brücke' }] }] }, continue: { llcontinue: '1|fr' } }
+    : { query: { pages: [{ pageid: 1, langlinks: [{ lang: 'fr', title: 'Pont' }] }] } }));
+  const out = await pageInfo(f, 'hu', [1]);
+  assert.deepEqual([...out], [[1, { qid: 'Q5', links: { de: 'Brücke', fr: 'Pont' } }]]);
+  assert.equal(f.asked[1].searchParams.get('llcontinue'), '1|fr');
+});
+
+test('geosearch over a wide area asks in boxes of at most 0.1 by 0.15 degrees that cover it', async () => {
+  const f = fakeFetcher(() => ({ query: { geosearch: [] } }));
+  await geosearchBox(f, 'hu', { south: 47.35, west: 18.92, north: 47.62, east: 19.34 });
+  const boxes = f.asked.map((u) => u.searchParams.get('gsbbox')!.split('|').map(Number)).map(([n, w, s, e]) => ({ n, w, s, e }));
+  assert.ok(boxes.length >= 9, `${boxes.length} boxes`);
+  for (const b of boxes) assert.ok(b.n - b.s <= 0.1 + 1e-9 && b.e - b.w <= 0.15 + 1e-9, JSON.stringify(b));
+  assert.equal(Math.min(...boxes.map((b) => b.s)), 47.35);
+  assert.equal(Math.max(...boxes.map((b) => b.n)), 47.62);
+});
+
+test('the name join also covers culture and stay', () => {
+  const ent = (qid: string, hu: string): Entity => ({ key: qid, qid, lat: 47.5, lon: 19.05, titles: { hu }, used: false });
+  const places: OsmPlace[] = [
+    { id: 'c1', lat: 47.5, lon: 19.05, cat: 'culture', kind: 'theatre', name: 'Vígszínház' },
+    { id: 'h1', lat: 47.5, lon: 19.05, cat: 'stay', kind: 'hotel', name: 'Gellért Szálló' },
+  ];
+  const { places: out, stats } = merge(places, [ent('Q1', 'Vígszínház'), ent('Q2', 'Gellért Szálló')], { sitelinks: new Map(), titles: new Map() });
+  assert.deepEqual(out.map((p) => p.wiki?.hu), ['Vígszínház', 'Gellért Szálló']);
+  assert.equal(stats.byName, 2);
 });
