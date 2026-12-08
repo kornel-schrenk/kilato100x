@@ -1,12 +1,11 @@
 // The model of the nearby list for verify/nearby-check.mjs. The steps are the page's own functions in src/core/listing.ts,
 // and the list is the page's own listOf. Everything the properties compare against is worked out here independently:
-// distances with a separate haversine, which places count, the expected order, and whether a place is open, from a table
-// worked out by hand.
+// distances with a separate haversine, the data cells from the grid docs/spec.md gives, which places count, the expected
+// order, and whether a place is open, from a table worked out by hand.
 import { initialList, listOf, loadCell, moveTo, setNow, setOrder, toggleCategory, MIN_MOVE_M } from '../src/core/listing.ts';
 import { parseHours } from '../src/core/hours.ts';
-import { cellKey, cellOf } from '../src/core/geo.ts';
 
-// ---------- the world: a square "city", four positions and nine places ----------
+// ---------- the world: a square "city", four positions and ten places ----------
 
 const M_LAT = 1 / 111195.08; // degrees of latitude per metre on the page's sphere
 const cosA = Math.cos((47.4979 * Math.PI) / 180);
@@ -15,9 +14,9 @@ const at = (north, east) => ({ lat: 47.4979 + north * M_LAT, lon: 19.054 + (east
 export const A = at(0, 0); // Deák tér
 export const B = at(10, 0); // 10 m from A: jitter, ignored while A is the center
 export const C = at(-600, 0); // 600 m south of A
-export const D = { lat: 47.6, lon: 19.054 }; // north of the square: outside the city
+export const D = at(1290, 0); // just past the city's north edge, 291 m from the edge café: outside the city, near loaded places
 
-const BOX = { south: 47.45, north: 47.55, west: 19.0, east: 19.1 };
+const BOX = { south: 47.45, north: 47.508, west: 19.0, east: 19.1 };
 const boundary = [[[[BOX.west, BOX.south], [BOX.east, BOX.south], [BOX.east, BOX.north], [BOX.west, BOX.north], [BOX.west, BOX.south]]]];
 const insideCity = (p) => p.lat > BOX.south && p.lat < BOX.north && p.lon > BOX.west && p.lon < BOX.east;
 
@@ -37,11 +36,15 @@ const raw = [
   { id: 'p7', ...at(0, -500), cat: 'shops', kind: 'books', name: 'Books west', hours: H.weekdays9to17 },
   { id: 'p8', ...at(-1300, 0), cat: 'food', kind: 'cafe', name: 'South café', hours: H.comment },
   { id: 'p9', ...at(-600, 20), cat: 'shops', kind: 'gift', name: 'Corner shop', hours: H.daily8to18 },
+  // p9's twin in the same spot: same distance and score, so only the id puts it first; it comes after p9 in its cell
+  { id: 'p0', ...at(-600, 20), cat: 'shops', kind: 'gift', name: 'Twin shop', hours: H.daily8to18 },
 ];
 export const PLACES = raw.map((p) => ({ ...p, parsed: p.hours ? parseHours(p.hours) : undefined }));
+// The data grid as docs/spec.md gives it: cells of 0.01 degrees of latitude by 0.015 of longitude, named "<row>_<column>".
+const cellOfSpec = (p) => `${Math.floor(p.lat / 0.01)}_${Math.floor(p.lon / 0.015)}`;
 const byCell = new Map();
 for (const p of PLACES) {
-  const k = cellKey(cellOf(p));
+  const k = cellOfSpec(p);
   if (!byCell.has(k)) byCell.set(k, []);
   byCell.get(k).push(p);
 }
@@ -52,7 +55,8 @@ export const WORLD = { boundary, cell: (k) => byCell.get(k) ?? [] };
 
 const t = (y, m, d, wd, h, mm) => ({ y, m, d, wd, min: h * 60 + mm });
 export const TIMES = {
-  tue0700: t(2026, 12, 8, 1, 7, 0),
+  wed0000: t(2026, 12, 9, 2, 0, 0), // midnight: the first minute of a day is a time like any other
+  tue2359: t(2026, 12, 8, 1, 23, 59), // the last minute of a day, after every closing time
   tue0800: t(2026, 12, 8, 1, 8, 0),
   tue0830: t(2026, 12, 8, 1, 8, 30),
   xmas1000: t(2026, 12, 25, 4, 10, 0), // a Friday and a public holiday; none of these hours say PH, so it is a Friday
@@ -60,10 +64,10 @@ export const TIMES = {
 const nameOf = (time) => Object.keys(TIMES).find((k) => JSON.stringify(TIMES[k]) === JSON.stringify(time));
 // Closing times are exclusive: 08:30 is closed for 07:30-08:30. The full hours table is test/unit/hours.test.ts.
 const OPEN = {
-  [H.daily8to18]: { tue0700: 'closed', tue0800: 'open', tue0830: 'open', xmas1000: 'open' },
-  [H.weekdays9to17]: { tue0700: 'closed', tue0800: 'closed', tue0830: 'closed', xmas1000: 'open' },
-  [H.early]: { tue0700: 'closed', tue0800: 'open', tue0830: 'closed', xmas1000: 'closed' },
-  [H.comment]: { tue0700: 'unclear', tue0800: 'unclear', tue0830: 'unclear', xmas1000: 'unclear' },
+  [H.daily8to18]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'open', tue0830: 'open', xmas1000: 'open' },
+  [H.weekdays9to17]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'closed', tue0830: 'closed', xmas1000: 'open' },
+  [H.early]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'open', tue0830: 'closed', xmas1000: 'closed' },
+  [H.comment]: { wed0000: 'unclear', tue2359: 'unclear', tue0800: 'unclear', tue0830: 'unclear', xmas1000: 'unclear' },
 };
 const expectedHours = (p, time) => (p.hours ? OPEN[p.hours][nameOf(time)] : null);
 
@@ -86,7 +90,7 @@ function specScore(p, distance, hours) {
 export function expectedIds(s) {
   if (!s.center || !insideCity(s.center)) return [];
   const loaded = new Set(s.loaded);
-  return PLACES.filter((p) => loaded.has(cellKey(cellOf(p))) && haversine(s.center, p) <= 1000 && (s.active.length === 0 || s.active.includes(p.cat)))
+  return PLACES.filter((p) => loaded.has(cellOfSpec(p)) && haversine(s.center, p) <= 1000 && (s.active.length === 0 || s.active.includes(p.cat)))
     .map((p) => p.id).sort();
 }
 
@@ -103,16 +107,23 @@ const list = (s) => {
 const placeOf = (id) => PLACES.find((p) => p.id === id);
 
 export const model = {
-  name: 'nearby list: 4 positions, 9 places in a square city, 3 categories, 2 orders, 4 clock times',
+  name: 'nearby list: 4 positions, 10 places in a square city, 3 categories, 2 orders, 5 clock times',
   assumptions: [
-    'the places, cells and positions are the nine and four written above; the real city has more of each, and the rules do not depend on how many',
+    'the places, cells and positions are the ten and four written above; the real city has more of each, and the rules do not depend on how many',
     'only three categories (sights, food, shops) are switched; the others take the same code path',
     'cells that hold no place are not loaded in the model; an empty cell adds nothing to the list',
-    'the clock is set to four chosen times: before opening, the opening minute, the closing minute of a short span, and a public holiday on a Friday; the full hours table is the hours-table row',
+    'the clock is set to five chosen times: midnight, the last minute of a day, the opening minute, the closing minute of a short span, and a public holiday on a Friday; the full hours table is the hours-table row',
     'one page, one state, no concurrent steps; loading is modelled as a step that eventually happens',
     'every step that stays possible is eventually taken (strong fairness)',
   ],
-  init: () => initialList(TIMES.tue0700),
+  init: () => {
+    // The page starts with no center, nothing outside, every category, nearest first and nothing loaded.
+    const s = initialList(TIMES.wed0000);
+    const want = { center: null, outside: false, active: [], order: 'nearest', now: TIMES.wed0000, loaded: [] };
+    for (const k of Object.keys(want)) if (!same(s[k], want[k])) throw new Error(`the first state has ${k} ${JSON.stringify(s[k])}, the spec says ${JSON.stringify(want[k])}`);
+    if (Object.keys(s).length !== Object.keys(want).length) throw new Error(`the first state has other fields: ${Object.keys(s)}`);
+    return s;
+  },
   terminal: () => false,
   actions: [
     {
@@ -129,7 +140,7 @@ export const model = {
     },
     {
       name: 'jump', // a tap on the map, a search hit or "back to me": always moves, but only to a real position
-      params: () => [A, C, D, { lat: Number.NaN, lon: 19 }, { lat: 91, lon: 19 }, { lat: 47.5, lon: -181 }],
+      params: () => [A, C, D, { lat: Number.NaN, lon: 19 }, { lat: 47.5, lon: Number.NaN }, { lat: 91, lon: 19 }, { lat: 47.5, lon: -181 }],
       pre: (s, p) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180,
       refuses: 'throw',
       apply: (s, p) => moveTo(s, p, WORLD, true),
@@ -167,7 +178,7 @@ export const model = {
     },
     {
       name: 'clock',
-      params: () => [...Object.values(TIMES), { ...TIMES.tue0700, min: 1440 }, { ...TIMES.tue0700, min: -1 }, { ...TIMES.tue0700, min: 420.5 }, { ...TIMES.tue0700, wd: 3 }, { ...TIMES.tue0700, m: 2, d: 30, wd: 0 }],
+      params: () => [...Object.values(TIMES), { ...TIMES.tue2359, min: 1440 }, { ...TIMES.wed0000, min: -1 }, { ...TIMES.tue2359, min: 420.5 }, { ...TIMES.tue2359, wd: 3 }, { ...TIMES.tue2359, m: 2, d: 30, wd: 0 }],
       pre: (s, time) => nameOf(time) !== undefined,
       refuses: 'throw',
       apply: setNow,

@@ -174,13 +174,14 @@ export async function titleInfo(fetchJson: Fetcher, lang: string, titles: string
   for (let i = 0; i < titles.length; i += 50) {
     const batch = titles.slice(i, i + 50);
     let cont: Record<string, string> = {};
+    // Kept across continued answers, so a page in a later answer is still filed under the title that was asked.
+    const alias = new Map<string, string>();
     for (let guard = 0; guard < 50; guard++) {
       const url = api(lang, { action: 'query', titles: batch.join('|'), redirects: '1', prop: 'pageprops|langlinks', ppprop: 'wikibase_item', lllimit: 'max', ...cont });
       const json = (await fetchJson(url)) as {
         query?: { pages?: { title: string; missing?: boolean; pageprops?: { wikibase_item?: string }; langlinks?: { lang: string; title: string }[] }[]; redirects?: { from: string; to: string }[]; normalized?: { from: string; to: string }[] };
         continue?: Record<string, string>;
       };
-      const alias = new Map<string, string>();
       for (const r of [...(json.query?.normalized ?? []), ...(json.query?.redirects ?? [])]) alias.set(r.to, r.from);
       for (const p of json.query?.pages ?? []) {
         if (p.missing) continue;

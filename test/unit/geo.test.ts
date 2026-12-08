@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cellKey, cellOf, cellsForCircle, distanceM, inPolygons, RADIUS_M, roundDistance, type Polygon } from '../../src/core/geo.ts';
+import { cellKey, cellOf, cellsForCircle, degreeSpan, distanceM, inPolygons, RADIUS_M, roundDistance, type Polygon } from '../../src/core/geo.ts';
 
 // Hand calculation: haversine with R = 6371008.8 m, so 2R = 12,742,017.6 m. cos(47.5°) = 0.675590.
 // Deák tér (47.4979, 19.054) to Vörösmarty tér (47.4963, 19.0503):
@@ -64,4 +64,37 @@ test('rounded distances for display', () => {
   assert.equal(roundDistance(84), 80);
   assert.equal(roundDistance(85), 90);
   assert.equal(roundDistance(999), 1000);
+});
+
+test('the spec constants: a 1,000 m circle, and a degree span worked out on the same sphere', () => {
+  assert.equal(RADIUS_M, 1000);
+  const c = { lat: 47.5, lon: 19.05 };
+  assert.ok(distanceM(c, { lat: c.lat + 1000.5 / 111195.08, lon: c.lon }) > RADIUS_M, '1000.5 m is out');
+  // 1000 m of latitude is 1000 / 111195.08 = 0.00899320 degrees; of longitude at 47.5° that over cos 47.5° = 0.675590.
+  const span = degreeSpan(47.5, 1000);
+  assert.ok(Math.abs(span.dLat - 0.0089932) < 1e-7, `dLat ${span.dLat}`);
+  assert.ok(Math.abs(span.dLon - 0.0089932 / 0.67559) < 1e-6, `dLon ${span.dLon}`);
+});
+
+test('point in polygon on slanted edges, and an empty polygon', () => {
+  // A right triangle with its long edge on the line lon + lat = 10.
+  const tri: Polygon = [[[0, 0], [10, 0], [0, 10], [0, 0]]];
+  for (const [lon, lat, inside] of [[4, 4, true], [6, 6, false], [5, 4.9, true], [5, 5.1, false], [1, 8.9, true], [1, 9.1, false], [8.9, 1, true], [9.1, 1, false], [-0.1, 5, false], [5, -0.1, false]] as const) {
+    assert.equal(inPolygons({ lon, lat }, [tri]), inside, `${lon}, ${lat}`);
+  }
+  // A concave L shape: the notch at the top right is outside.
+  const ell: Polygon = [[[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10], [0, 0]]];
+  assert.equal(inPolygons({ lon: 2, lat: 8 }, [ell]), true);
+  assert.equal(inPolygons({ lon: 8, lat: 2 }, [ell]), true);
+  assert.equal(inPolygons({ lon: 8, lat: 8 }, [ell]), false);
+  assert.equal(inPolygons({ lon: 1, lat: 1 }, [[]]), false);
+  assert.equal(inPolygons({ lon: 1, lat: 1 }, [[], tri]), true);
+});
+
+test('rounded distances at the 5 m edge', () => {
+  assert.equal(roundDistance(4.99), 0);
+  assert.equal(roundDistance(5), 10);
+  assert.equal(roundDistance(5.5), 10);
+  assert.equal(roundDistance(14.9), 10);
+  assert.equal(roundDistance(15), 20);
 });

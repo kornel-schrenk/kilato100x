@@ -5,12 +5,15 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cachedFetcher } from '../../pipeline/wikipedia.ts';
+import { gzipSync } from 'node:zlib';
+import { cachedFetcher, geosearchBox, sitelinks, titleInfo } from '../../pipeline/wikipedia.ts';
 import { enrich } from '../../pipeline/enrich.ts';
-import { readOsmPlaces } from '../../pipeline/osm.ts';
-import { writeData } from '../../pipeline/write.ts';
+import { merge, type Entity } from '../../pipeline/merge.ts';
+import { parseWikipediaTag, readOsmPlaces, toPlace, type OsmPlace } from '../../pipeline/osm.ts';
+import { simplifyRing, writeData } from '../../pipeline/write.ts';
 import { cellKey, cellOf } from '../../src/core/geo.ts';
-import { fromRecord, type CellFile, type Meta, type SearchRow } from '../../src/core/data.ts';
+import { fromRecord, toRecord, type CellFile, type Meta, type SearchRow } from '../../src/core/data.ts';
+import type { Place } from '../../src/core/nearby.ts';
 import { AREA, AREA_RING } from '../fixtures/area.ts';
 
 const FIX = join(import.meta.dirname, '..', 'fixtures');
@@ -93,4 +96,228 @@ test('written files: each place in the cell that holds it, counts that add up, a
 test('the Wikipedia step gives up at its deadline instead of waiting on', async () => {
   const fetchJson = cachedFetcher(mkdtempSync(join(tmpdir(), 'kilato-wiki-')), { deadlineMs: -1 });
   await assert.rejects(fetchJson('https://hu.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=0|0'), /giving up/);
+});
+
+// The steps one at a time, on small hand-made inputs. Each answers planted defects the recorded run did not notice.
+
+const fakeFetcher = (answer: (u: URL) => unknown) => {
+  const asked: URL[] = [];
+  const fn = async (url: string) => { const u = new URL(url); asked.push(u); return answer(u); };
+  return Object.assign(fn, { asked });
+};
+
+test('a place survives the trip to a cell file and back, with nothing added', () => {
+  const full: Place = {
+    id: 'n1', lat: 47.4979123, lon: 19.0540456, cat: 'food', kind: 'cafe', name: 'Fekete', nameEn: 'Black', nameHu: 'Fekete kávé',
+    hours: 'Mo-Fr 08:00-18:00', addr: 'Király utca 1', wiki: { hu: 'Fekete (kávézó)', en: 'Fekete (café)', other: { de: 'Fekete' } },
+  };
+  assert.deepEqual(toRecord(full), {
+    i: 'n1', y: 47.49791, x: 19.05405, c: 'food', k: 'cafe', n: 'Fekete', ne: 'Black', nh: 'Fekete kávé', h: 'Mo-Fr 08:00-18:00',
+    a: 'Király utca 1', w: { hu: 'Fekete (kávézó)', en: 'Fekete (café)', o: { de: 'Fekete' } },
+  });
+  assert.deepEqual(fromRecord(toRecord(full)), { ...full, lat: 47.49791, lon: 19.05405 });
+  const bare: Place = { id: 'n2', lat: 47.5, lon: 19.05, cat: 'basics', kind: 'toilets', name: null };
+  assert.deepEqual(toRecord(bare), { i: 'n2', y: 47.5, x: 19.05, c: 'basics', k: 'toilets' });
+  assert.deepEqual(fromRecord(toRecord(bare)), bare);
+  const huOnly: Place = { ...bare, id: 'n3', name: 'Kút', wiki: { hu: 'Kút' } };
+  assert.deepEqual(toRecord(huOnly).w, { hu: 'Kút' });
+  assert.deepEqual(fromRecord(toRecord(huOnly)), huOnly);
+  const enOnly: Place = { ...bare, id: 'n4', name: 'Well', wiki: { en: 'Well' } };
+  assert.deepEqual(fromRecord(toRecord(enOnly)), enOnly);
+});
+
+test('the boundary ring: short rings untouched, straight runs dropped, corners and spikes past the tolerance kept', () => {
+  const short = [[19.0000001, 47.0000001], [19.1, 47], [19.1, 47.1], [19.0000001, 47.0000001]];
+  assert.equal(simplifyRing(short, 0.01), short);
+  // A 0.1 degree square with a point in the middle of every edge, and one spike on the south edge.
+  const ring = [[19, 47], [19.02, 47.004], [19.05, 47], [19.1, 47], [19.1, 47.05], [19.1, 47.1], [19.05, 47.1], [19, 47.1], [19, 47.05], [19, 47]];
+  // The spike sits 0.004 off its edge: kept at a tolerance of 0.003, dropped at 0.01. Once the spike is kept, the
+  // midpoint [19.05, 47] lies 0.0025 off the slanted run from the spike to the corner, so it goes at 0.003 too.
+  assert.deepEqual(simplifyRing(ring, 0.003), [[19, 47], [19.02, 47.004], [19.1, 47], [19.1, 47.1], [19, 47.1], [19, 47]]);
+  assert.deepEqual(simplifyRing(ring, 0.01), [[19, 47], [19.1, 47], [19.1, 47.1], [19, 47.1], [19, 47]]);
+  // Kept points are rounded to 5 decimals, about a metre.
+  const fine = [[19.000001, 47.000001], [19.1000049, 47], [19.1, 47.05], [19.1, 47.1000051], [19, 47.1], [19.000001, 47.000001]];
+  assert.deepEqual(simplifyRing(fine, 0.001), [[19, 47], [19.1, 47], [19.1, 47.10001], [19, 47.1], [19, 47]]);
+  // A ring that would fall under four points is kept as it was.
+  const thin = [[19, 47], [19.05, 47.0001], [19.1, 47], [19.05, 46.9999], [19, 47]];
+  assert.equal(simplifyRing(thin, 0.01), thin);
+});
+
+test('written files: a fresh folder is made, old cells go, sizes add up, search rows carry rounded positions', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'kilato-')), 'new', 'data');
+  try {
+    const a: Place = { id: 'n1', lat: 47.4979123, lon: 19.0540456, cat: 'food', kind: 'cafe', name: 'Fekete', nameEn: 'Black' };
+    const b: Place = { id: 'n2', lat: 47.5101, lon: 19.0566, cat: 'basics', kind: 'toilets', name: null };
+    const first = writeData(out, [a, b], [[AREA_RING]], { osmDate: 'x', wikiDate: 'y', built: 'z' });
+    assert.equal(first.cells, 2);
+    const files = readdirSync(join(out, 'cells'));
+    const sizes = files.map((f) => readFileSync(join(out, 'cells', f)));
+    assert.equal(first.bytes, sizes.reduce((s, buf) => s + buf.length, 0));
+    assert.equal(first.gzBytes, sizes.reduce((s, buf) => s + gzipSync(buf.toString()).length, 0));
+    const big = Math.max(...sizes.map((buf) => gzipSync(buf.toString()).length));
+    assert.equal(first.largestCell.gz, big);
+    assert.ok(first.largestCell.key && first.largestCell.bytes > 0);
+    const search = JSON.parse(readFileSync(join(out, 'search.json'), 'utf8')) as SearchRow[];
+    assert.deepEqual(search, [['Fekete', 'Black', 'food', 47.49791, 19.05405, 'n1']]);
+    const meta = JSON.parse(readFileSync(join(out, 'meta.json'), 'utf8')) as Meta;
+    assert.equal(meta.counts.food, 1);
+    assert.equal(meta.counts.basics, 1);
+    assert.equal(meta.counts.articles, 0);
+    // The second week has only the second place: the first place's cell file must not linger.
+    writeData(out, [b], [[AREA_RING]], { osmDate: 'x', wikiDate: 'y', built: 'z' });
+    assert.deepEqual(readdirSync(join(out, 'cells')), [`${cellKey(cellOf(b))}.json`]);
+  } finally {
+    rmSync(join(out, '..', '..'), { recursive: true, force: true });
+  }
+});
+
+test('OSM tags become a place: other names only when they differ, trimmed hours, the address, valid Wikidata and Wikipedia tags', () => {
+  const p = toPlace({ id: 'n1', lat: 47.5, lon: 19.05, tags: {
+    amenity: 'cafe', name: 'Fekete', 'name:en': 'Fekete', 'name:hu': ' Fekete Kávézó ', opening_hours: ' Mo-Fr 08:00-18:00 ',
+    'addr:street': 'Király utca', 'addr:housenumber': '12', wikidata: 'Q42', wikipedia: 'hu:Fekete_(kávézó)',
+  } });
+  assert.deepEqual(p, {
+    id: 'n1', lat: 47.5, lon: 19.05, cat: 'food', kind: 'cafe', name: 'Fekete', nameHu: 'Fekete Kávézó', hours: 'Mo-Fr 08:00-18:00',
+    addr: 'Király utca 12', wikidata: 'Q42', wikipediaTag: { lang: 'hu', title: 'Fekete (kávézó)' },
+  });
+  const q = toPlace({ id: 'n2', lat: 47.5, lon: 19.05, tags: {
+    amenity: 'cafe', name: 'Fekete', 'name:en': 'Black', 'addr:place': 'Margitsziget', wikidata: 'Q42a', wikipedia: 'Fekete',
+  } });
+  assert.deepEqual(q, { id: 'n2', lat: 47.5, lon: 19.05, cat: 'food', kind: 'cafe', name: 'Fekete', nameEn: 'Black', addr: 'Margitsziget' });
+  assert.equal(toPlace({ id: 'n3', lat: 47.5, lon: 19.05, tags: { amenity: 'cafe' } }), null);
+  assert.deepEqual(parseWikipediaTag('zh-min-nan:Budapest'), { lang: 'zh-min-nan', title: 'Budapest' });
+  assert.equal(parseWikipediaTag('HU:Budapest'), undefined);
+});
+
+test('the join: a name joins only sights, culture and stay within 200 m; leftover articles become places with stable ids', () => {
+  const at = (m: number) => 47.5 + m / 111195.08;
+  const sight = (id: string, name: string, lat: number, extra: Partial<OsmPlace> = {}): OsmPlace => ({ id, lat, lon: 19.05, cat: 'sights', kind: 'monument', name, ...extra });
+  const ent = (key: string, hu: string | undefined, lat: number, more: Record<string, string> = {}, qid?: string): Entity =>
+    ({ key, qid, lat, lon: 19.05, titles: { ...(hu ? { hu } : {}), ...more }, used: false });
+  const places: OsmPlace[] = [
+    sight('s1', 'Régi szobor', at(0)),
+    sight('s2', 'Új szobor', at(0)),
+    { id: 'f1', lat: at(0), lon: 19.05, cat: 'food', kind: 'cafe', name: 'Kávé (Budapest)' },
+    sight('s3', 'Távoli kapu', at(0)),
+    sight('s4', 'Bridge', at(0), { nameEn: 'Old Bridge' }),
+    sight('s5', 'Lookup by id', at(0), { wikidata: 'Q9' }),
+    sight('s6', 'Lookup by title', at(0), { wikipediaTag: { lang: 'de', title: 'Tor' } }),
+  ];
+  const entities = [
+    ent('Q1', 'Régi szobor (Budapest)', at(150), { de: 'Alte Statue' }, 'Q1'), // the same name 150 m away: joins s1
+    ent('Q2', 'Új szobor', at(120), {}, 'Q2'), // same grid square as Q1: joins s2
+    ent('Q3', 'Kávé', at(10), {}, 'Q3'), // a café is never joined by name, so this stays an article of its own
+    ent('Q4', 'Távoli kapu', at(201), {}, 'Q4'), // 201 m: too far, stays its own
+    ent('Q5', 'Híd', at(50), { en: 'Old Bridge' }, 'Q5'), // joins s4 by its English name
+    ent('hu:Régi kút', 'Régi kút', at(400)), // no Wikidata id: its id comes from its key
+    ent('Q6', undefined, at(400), { de: 'Nur Deutsch' }, 'Q6'), // no Hungarian or English article: dropped
+  ];
+  const lookups = { sitelinks: new Map([['Q9', { hu: 'Kilenc', fr: 'Neuf' }]]), titles: new Map([['de:Tor', { de: 'Tor', en: 'Gate' }]]) };
+  const { places: out, stats } = merge(places, entities, lookups);
+  const byId = new Map(out.map((p) => [p.id, p]));
+  assert.deepEqual(byId.get('s1')?.wiki, { hu: 'Régi szobor (Budapest)', other: { de: 'Alte Statue' } });
+  assert.deepEqual(byId.get('s2')?.wiki, { hu: 'Új szobor' });
+  assert.equal(byId.get('f1')?.wiki, undefined);
+  assert.equal(byId.get('s3')?.wiki, undefined);
+  assert.deepEqual(byId.get('s4')?.wiki, { hu: 'Híd', en: 'Old Bridge' });
+  assert.deepEqual(byId.get('s5')?.wiki, { hu: 'Kilenc', other: { fr: 'Neuf' } });
+  assert.deepEqual(byId.get('s6')?.wiki, { en: 'Gate', other: { de: 'Tor' } });
+  for (const p of out) assert.ok(!('wikidata' in p) && !('wikipediaTag' in p), `${p.id} keeps no OSM reference`);
+  assert.deepEqual(stats, { byQid: 0, byTag: 0, byName: 3, viaLookup: 2, standalone: 3 });
+  assert.deepEqual(byId.get('q3'), { id: 'q3', lat: at(10), lon: 19.05, cat: 'sights', kind: 'notable', name: 'Kávé', wiki: { hu: 'Kávé' } });
+  assert.equal(byId.get('q4')?.name, 'Távoli kapu');
+  // FNV-1a of "hu:Régi kút" is 1925025382, "vu3z3a" in base 36 (worked out apart from the code).
+  assert.equal(byId.get('avu3z3a')?.name, 'Régi kút');
+  assert.equal(byId.has('q6'), false);
+});
+
+test('a standalone article takes its English name when it differs, without the bracketed part', () => {
+  const e: Entity = { key: 'Q7', qid: 'Q7', lat: 47.5, lon: 19.05, titles: { hu: 'Lánchíd (Budapest)', en: 'Széchenyi Chain Bridge (Budapest)' }, used: false };
+  const same: Entity = { key: 'Q8', qid: 'Q8', lat: 47.5, lon: 19.05, titles: { hu: 'Gresham-palota', en: 'Gresham-palota' }, used: false };
+  const { places } = merge([], [e, same], { sitelinks: new Map(), titles: new Map() });
+  assert.deepEqual(places.map((p) => [p.name, p.nameEn]), [['Lánchíd', 'Széchenyi Chain Bridge'], ['Gresham-palota', undefined]]);
+});
+
+test('Wikipedia answers: whole-area articles and huge ones are skipped, a full box is split in four', async () => {
+  const rows = [
+    { pageid: 1, title: 'Szobor', lat: 47.5, lon: 19.05, type: 'landmark' },
+    ...['country', 'state', 'adm1st', 'adm2nd', 'adm3rd', 'city', 'river', 'waterbody', 'forest', 'glacier'].map((type, i) => ({ pageid: 10 + i, title: type, lat: 47.5, lon: 19.05, type })),
+    { pageid: 2, title: 'Park', lat: 47.5, lon: 19.05, type: 'landmark', dim: 3000 },
+    { pageid: 3, title: 'Hegység', lat: 47.5, lon: 19.05, type: 'landmark', dim: 3001 },
+  ];
+  const f = fakeFetcher(() => ({ query: { geosearch: rows } }));
+  const found = await geosearchBox(f, 'hu', { south: 47.45, west: 19.0, north: 47.55, east: 19.15 });
+  assert.deepEqual(found.map((a) => a.pageid).sort(), [1, 2]);
+  assert.equal(f.asked.length, 1);
+  let first = true;
+  const full = fakeFetcher(() => {
+    if (first) { first = false; return { query: { geosearch: Array.from({ length: 500 }, (_, i) => ({ pageid: 1000 + i, title: `t${i}`, lat: 47.5, lon: 19.05 })) } }; }
+    return { query: { geosearch: [] } };
+  });
+  await geosearchBox(full, 'hu', { south: 47.45, west: 19.0, north: 47.55, east: 19.15 });
+  assert.deepEqual(full.asked.map((u) => u.searchParams.get('gsbbox')), [
+    '47.55000|19.00000|47.45000|19.15000',
+    '47.50000|19.00000|47.45000|19.07500', '47.50000|19.07500|47.45000|19.15000',
+    '47.55000|19.00000|47.50000|19.07500', '47.55000|19.07500|47.50000|19.15000',
+  ]);
+});
+
+test('Wikidata sitelinks: only Wikipedia editions, in batches of 50, with underscores as dashes', async () => {
+  const qids = Array.from({ length: 51 }, (_, i) => `Q${i + 1}`);
+  const f = fakeFetcher((u) => {
+    const ids = u.searchParams.get('ids')!.split('|');
+    const site = (s: string, title: string) => ({ site: s, title });
+    return { entities: Object.fromEntries(ids.map((id) => [id, { sitelinks: {
+      a: site('huwiki', `hu ${id}`), b: site('enwiki', `en ${id}`), c: site('zh_min_nanwiki', `nan ${id}`), d: site('huwikivoyage', 'no'),
+      ...Object.fromEntries(['commons', 'species', 'meta', 'sources', 'wikidata', 'mediawiki', 'outreach', 'incubator', 'wikimania', 'test', 'test2'].map((p) => [p, site(`${p}wiki`, 'no')])),
+    } }])) };
+  });
+  const out = await sitelinks(f, qids);
+  assert.deepEqual(f.asked.map((u) => u.searchParams.get('ids')!.split('|').length), [50, 1]);
+  assert.equal(f.asked[0].searchParams.get('props'), 'sitelinks');
+  assert.equal(out.size, 51);
+  assert.deepEqual(out.get('Q51'), { hu: 'hu Q51', en: 'en Q51', 'zh-min-nan': 'nan Q51' });
+});
+
+test('titles from OSM tags: answers are filed under the title OSM asked for, across redirects and continued answers', async () => {
+  const f = fakeFetcher((u) => {
+    assert.equal(u.hostname, 'de.wikipedia.org');
+    assert.equal(u.searchParams.get('action'), 'query');
+    assert.equal(u.searchParams.get('redirects'), '1');
+    assert.equal(u.searchParams.get('ppprop'), 'wikibase_item');
+    assert.equal(u.searchParams.get('lllimit'), 'max');
+    assert.equal(u.searchParams.get('prop'), 'pageprops|langlinks');
+    if (!u.searchParams.get('llcontinue')) {
+      return {
+        query: {
+          normalized: [{ from: 'alte brücke', to: 'Alte brücke' }],
+          redirects: [{ from: 'Alte brücke', to: 'Alte Brücke (Budapest)' }],
+          pages: [
+            { title: 'Alte Brücke (Budapest)', pageprops: { wikibase_item: 'Q5' }, langlinks: [{ lang: 'hu', title: 'Régi híd' }] },
+            { title: 'Fehlt', missing: true },
+          ],
+        },
+        continue: { llcontinue: 'x', continue: '||' },
+      };
+    }
+    return { query: { pages: [{ title: 'Alte Brücke (Budapest)', langlinks: [{ lang: 'en', title: 'Old Bridge' }] }] } };
+  });
+  const out = await titleInfo(f, 'de', ['alte brücke', 'Fehlt']);
+  assert.deepEqual([...out], [['alte brücke', { title: 'Alte Brücke (Budapest)', qid: 'Q5', links: { hu: 'Régi híd', en: 'Old Bridge' } }]]);
+  assert.equal(f.asked.length, 2);
+  assert.equal(f.asked[0].searchParams.get('titles'), 'alte brücke|Fehlt');
+});
+
+test('the whole Wikipedia step on a hand-made world: an OSM wikipedia tag no geotagged article covers is looked up by title', async () => {
+  const f = fakeFetcher((u) => {
+    const p = u.searchParams;
+    if (p.get('list') === 'geosearch') return { query: { geosearch: [] } };
+    if (u.hostname === 'www.wikidata.org') return { entities: {} };
+    if (p.get('titles')) return { query: { pages: [{ title: 'Tor', langlinks: [{ lang: 'hu', title: 'Kapu' }] }] } };
+    return { query: { pages: [] } };
+  });
+  const osm: OsmPlace[] = [{ id: 's1', lat: 47.5, lon: 19.05, cat: 'sights', kind: 'monument', name: 'Kapu', wikipediaTag: { lang: 'de', title: 'Tor' } }];
+  const { places, stats } = await enrich(f, osm, [[AREA_RING]]);
+  assert.deepEqual(places[0].wiki, { hu: 'Kapu', other: { de: 'Tor' } });
+  assert.equal(stats.viaLookup, 1);
 });

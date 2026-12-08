@@ -66,3 +66,14 @@ test('search folding ignores case and accents', () => {
   assert.equal(fold('Széchenyi Gyógyfürdő'), 'szechenyi gyogyfurdo');
   assert.equal(fold('  ŐRÜLT   Űrhajó! '), 'orult urhajo');
 });
+
+test('edge cases: no languages, an empty tag, Norwegian Nynorsk, and a place with no article at all', () => {
+  assert.equal(phoneLanguage(undefined), 'en');
+  assert.equal(phoneLanguage([]), 'en');
+  assert.equal(phoneLanguage(['']), 'en');
+  assert.equal(phoneLanguage(['-AT']), 'en');
+  assert.equal(phoneLanguage(['nn-NO']), 'no');
+  assert.deepEqual(wikiLinks({}, 'de'), []);
+  assert.deepEqual(wikiLinks({ other: {} }, 'de'), []);
+  assert.deepEqual(wikiLinks(undefined, 'de'), []);
+});

@@ -9,7 +9,7 @@ export type OsmPlace = Place & { wikidata?: string; wikipediaTag?: { lang: strin
 /** Parses a `wikipedia=lang:Title` tag. Titles keep spaces, not underscores. */
 export function parseWikipediaTag(v: string | undefined): { lang: string; title: string } | undefined {
   if (!v) return undefined;
-  const m = /^([a-z]{2,3}(?:-[a-z]+)?):(.+)$/.exec(v.trim());
+  const m = /^([a-z]{2,3}(?:-[a-z]+)*):(.+)$/.exec(v.trim()); // also zh-min-nan, roa-tara, be-tarask
   if (!m) return undefined;
   return { lang: m[1], title: m[2].replace(/_/g, ' ').trim() };
 }
