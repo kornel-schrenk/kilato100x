@@ -1,0 +1,206 @@
+# made by 100x verify mutate
+# command: node --test test/unit/hours.test.ts
+# defect: src/core/hours.ts:54 compare: === becomes !==
+# exit: 1
+# digest: f7746ee254abbc7c
+FAIL  hours-table. a planted defect made the check fail at src/core/hours.ts:54: compare: === becomes !== (exit 1)
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 21: "Su 01:00-04:00" at 2027-03-28 03:30 is open (0.90823ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  
+  'unclear' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 22: "Mon-Fri 8:00-17:00" at 2026-12-08 08:30 is open (0.681695ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  
+  'unclear' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 23: "Mo-Fr: 08:00-17:00" at 2026-12-08 08:30 is open (2.243214ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  
+  'unclear' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 24: "Fr-Mo 12:00-22:00" at 2026-12-13 13:00 is open (0.799102ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  
+  'unclear' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 25: "Mo-Fr 08:00-12:00, We 14:00-18:00" at 2026-12-09 15:00 is open (0.828323ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  
+  'unclear' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 32: "Mo-Fr 22:00-03:00; Sa 12:00-14:00" at 2026-12-12 01:00 is closed (0.795453ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  + actual - expected
+  
+  + 'unclear'
+  - 'closed'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'closed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 33: "Sa 16:00-03:00; Su 16:00-23:00" at 2026-12-13 01:00 is closed (0.730103ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  + actual - expected
+  
+  + 'unclear'
+  - 'closed'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'closed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 34: "Sa 16:00-03:00, Su 16:00-23:00" at 2026-12-13 01:00 is open (0.674992ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  
+  'unclear' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:77:3
+✖ hours 36: "Mo-Su 08:00-20:00; PH off" at 2026-12-24 21:00 is closed (0.931933ms)
+  AssertionError [ERR_ASSERTION]: reason: empty or unknown rule
+  + actual - expected
+  
+  + 'unclear'
+  - 'closed'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:79:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'closed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,298 @@
+$ node --test test/unit/hours.test.ts
+mutate hours-table
+files src/core/hours.ts
+planted 200 of 1104 possible edits (sampled, seed 1, at most 200).
+killed    121 (4 by a timeout). The check failed on a planted defect.
+survived  79. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     121 of 200 caught of the defects that ran, 60.5%. Without the 4 that only ran out of time: 117 of 200, 58.5%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/hours.ts:18  word: 'closed' becomes 'wd'
+  src/core/hours.ts:31  boolean: true becomes false
+  src/core/hours.ts:34  number: 1 becomes 0
+  src/core/hours.ts:35  number: 31 becomes 32
+  src/core/hours.ts:35  number: 31 becomes 32
+  src/core/hours.ts:35  number: 30 becomes 31
+  src/core/hours.ts:38  word: 'time' becomes 'month'
+  src/core/hours.ts:40  word: 'month' becomes 'open'
+  src/core/hours.ts:40  word: 'month' becomes 'time'
+  src/core/hours.ts:40  word: 'month' becomes 'wd'
+  src/core/hours.ts:41  word: 'num' becomes 'open'
+  src/core/hours.ts:41  word: 'num' becomes 'closed'
+  src/core/hours.ts:42  word: 'ph' becomes 'unclear'
+  src/core/hours.ts:43  word: '247' becomes 'month'
+  src/core/hours.ts:44  word: 'mod' becomes 'wd'
+  src/core/hours.ts:44  word: 'open' becomes 'closed'
+  src/core/hours.ts:44  word: 'open' becomes 'time'
+  src/core/hours.ts:45  word: 'p' becomes 'month'
+  src/core/hours.ts:45  word: '-' becomes 'closed'
+  src/core/hours.ts:45  word: '-' becomes 'wd'
+  src/core/hours.ts:45  word: '-' becomes 'month'
+  src/core/hours.ts:51  word: '-' becomes 'time'
+  src/core/hours.ts:55  condition: c === '"' becomes false
+  src/core/hours.ts:57  number: 4 becomes 5
+  src/core/hours.ts:62  operand: delete || h > 48
+  src/core/hours.ts:62  logic: || becomes &&
+  src/core/hours.ts:76  operand: delete || w === 'closed'
+  src/core/hours.ts:77  condition: w === 'open' becomes false
+  src/core/hours.ts:77  word: 'open' becomes 'closed'
+  src/core/hours.ts:77  word: 'open' becomes 'month'
+  src/core/hours.ts:77  word: 'mod' becomes 'open'
+  src/core/hours.ts:77  word: 'mod' becomes 'unclear'
+  src/core/hours.ts:77  word: 'mod' becomes 'month'
+  src/core/hours.ts:77  word: 'open' becomes 'closed'
+  src/core/hours.ts:77  word: 'open' becomes 'unclear'
+  src/core/hours.ts:93  word: 'string' becomes 'open'
+  src/core/hours.ts:103  compare: < becomes <=
+  src/core/hours.ts:113  condition: !isP(peek(), '-') becomes false
+  src/core/hours.ts:113  number: 1 becomes 0
+  src/core/hours.ts:121  condition: !fd becomes false
+  src/core/hours.ts:124  condition: fd becomes false
+  src/core/hours.ts:125  number: 1 becomes 0
+  src/core/hours.ts:125  number: 1 becomes 0
+  src/core/hours.ts:127  condition: next?.t === 'num' && fd becomes false
+  src/core/hours.ts:127  operand: delete next?.t === 'num' &&
+  src/core/hours.ts:127  word: 'num' becomes 'wd'
+  src/core/hours.ts:134  condition: isP(peek(), ',') && peek(1)?.t === 'month' becomes false
+  src/core/hours.ts:134  word: 'month' becomes 'open'
+  src/core/hours.ts:155  logic: && becomes ||
+  src/core/hours.ts:158  boolean: false becomes true
+  src/core/hours.ts:170  condition: toTok?.t !== 'time' becomes false
+  src/core/hours.ts:174  compare: <= becomes <
+  src/core/hours.ts:193  condition: peek()?.t === 'mod' becomes false
+  src/core/hours.ts:193  word: 'mod' becomes 'closed'
+  src/core/hours.ts:193  word: 'mod' becomes 'month'
+  src/core/hours.ts:196  word: 'off' becomes 'month'
+  src/core/hours.ts:200  word: 'wd' becomes 'month'
+  src/core/hours.ts:200  word: 'wd' becomes 'num'
+  src/core/hours.ts:200  word: 'ph' becomes 'time'
+  src/core/hours.ts:200  number: 1 becomes 0
+  src/core/hours.ts:203  logic: && becomes ||
+  src/core/hours.ts:210  condition: times.length becomes false
+  src/core/hours.ts:214  condition: pos === startPos becomes false
+  src/core/hours.ts:228  condition: isP(peek(), ',') becomes true
+  src/core/hours.ts:253  number: 25 becomes 26
+  src/core/hours.ts:265  word: 'unsure' becomes 'open'
+  src/core/hours.ts:265  word: 'unsure' becomes 'month'
+  src/core/hours.ts:266  number: 1 becomes 0
+  src/core/hours.ts:266  number: 26 becomes 27
+  src/core/hours.ts:268  operand: delete m === 12 &&
+  src/core/hours.ts:283  compare: >= becomes >
+  src/core/hours.ts:283  compare: <= becomes <
+  src/core/hours.ts:296  word: 'spans' becomes 'open'
+  src/core/hours.ts:297  number: 1 becomes 0
+  src/core/hours.ts:313  word: 'unsure' becomes 'open'
+  src/core/hours.ts:313  word: 'unsure' becomes 'closed'
+  src/core/hours.ts:370  arithmetic: + becomes -
+  src/core/hours.ts:370  number: 1440 becomes 1441
+  src/core/hours.ts:370  number: 1440 becomes 1441
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/core/hours.ts:18  word: 'closed' becomes 'wd'
+  survived  src/core/hours.ts:31  boolean: true becomes false
+  survived  src/core/hours.ts:34  number: 1 becomes 0
+  survived  src/core/hours.ts:35  number: 31 becomes 32
+  survived  src/core/hours.ts:35  number: 31 becomes 32
+  survived  src/core/hours.ts:35  number: 30 becomes 31
+  survived  src/core/hours.ts:38  word: 'time' becomes 'month'
+  survived  src/core/hours.ts:40  word: 'month' becomes 'open'
+  survived  src/core/hours.ts:40  word: 'month' becomes 'time'
+  survived  src/core/hours.ts:40  word: 'month' becomes 'wd'
+  survived  src/core/hours.ts:41  word: 'num' becomes 'open'
+  survived  src/core/hours.ts:41  word: 'num' becomes 'closed'
+  survived  src/core/hours.ts:42  word: 'ph' becomes 'unclear'
+  survived  src/core/hours.ts:43  word: '247' becomes 'month'
+  survived  src/core/hours.ts:44  word: 'mod' becomes 'wd'
+  survived  src/core/hours.ts:44  word: 'open' becomes 'closed'
+  survived  src/core/hours.ts:44  word: 'open' becomes 'time'
+  survived  src/core/hours.ts:45  word: 'p' becomes 'month'
+  survived  src/core/hours.ts:45  word: '-' becomes 'closed'
+  survived  src/core/hours.ts:45  word: '-' becomes 'wd'
+  survived  src/core/hours.ts:45  word: '-' becomes 'month'
+  survived  src/core/hours.ts:51  word: '-' becomes 'time'
+  killed    src/core/hours.ts:54  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:54  compare: === becomes !==. exit 1
+  survived  src/core/hours.ts:55  condition: c === '"' becomes false
+  killed    src/core/hours.ts:57  word: '247' becomes 'time'. exit 1
+  survived  src/core/hours.ts:57  number: 4 becomes 5
+  killed    src/core/hours.ts:60  number: 1 becomes 0. exit 1
+  survived  src/core/hours.ts:62  operand: delete || h > 48
+  survived  src/core/hours.ts:62  logic: || becomes &&
+  killed    src/core/hours.ts:63  word: 'time' becomes 'open'. exit 1
+  killed    src/core/hours.ts:63  word: 'time' becomes 'closed'. exit 1
+  killed    src/core/hours.ts:63  word: 'time' becomes 'month'. exit 1
+  killed    src/core/hours.ts:68  word: 'num' becomes 'open'. exit 1
+  killed    src/core/hours.ts:68  word: 'num' becomes 'wd'. exit 1
+  killed    src/core/hours.ts:68  word: 'num' becomes 'month'. exit 1
+  killed    src/core/hours.ts:71  number: 0 becomes 1. exit 1
+  killed    src/core/hours.ts:73  number: 3 becomes 4. exit 1
+  killed    src/core/hours.ts:75  word: 'ph' becomes 'wd'. exit 1
+  survived  src/core/hours.ts:76  operand: delete || w === 'closed'
+  killed    src/core/hours.ts:76  word: 'off' becomes 'open'. exit 1
+  killed    src/core/hours.ts:76  word: 'off' becomes 'open'. exit 1
+  killed    src/core/hours.ts:76  word: 'off' becomes 'unclear'. exit 1
+  killed    src/core/hours.ts:76  word: 'off' becomes 'time'. exit 1
+  survived  src/core/hours.ts:77  condition: w === 'open' becomes false
+  survived  src/core/hours.ts:77  word: 'open' becomes 'closed'
+  survived  src/core/hours.ts:77  word: 'open' becomes 'month'
+  survived  src/core/hours.ts:77  word: 'mod' becomes 'open'
+  survived  src/core/hours.ts:77  word: 'mod' becomes 'unclear'
+  survived  src/core/hours.ts:77  word: 'mod' becomes 'month'
+  survived  src/core/hours.ts:77  word: 'open' becomes 'closed'
+  survived  src/core/hours.ts:77  word: 'open' becomes 'unclear'
+  killed    src/core/hours.ts:81  operand: delete || c === ';'. exit 1
+  killed    src/core/hours.ts:81  operand: delete || c === ':'. exit 1
+  killed    src/core/hours.ts:81  word: '-' becomes 'open'. exit 1
+  killed    src/core/hours.ts:81  word: '-' becomes 'month'. exit 1
+  killed    src/core/hours.ts:81  logic: || becomes &&. exit 1
+  killed    src/core/hours.ts:81  word: 'p' becomes 'wd'. exit 1
+  survived  src/core/hours.ts:93  word: 'string' becomes 'open'
+  killed    src/core/hours.ts:96  word: 'p' becomes 'closed'. exit 1
+  killed    src/core/hours.ts:96  logic: && becomes ||. exit 1
+  killed    src/core/hours.ts:101  condition: tok?.t !== 'num' becomes true. exit 1
+  killed    src/core/hours.ts:101  word: 'num' becomes 'time'. exit 1
+  killed    src/core/hours.ts:101  word: 'num' becomes 'wd'. exit 1
+  survived  src/core/hours.ts:103  compare: < becomes <=
+  killed    src/core/hours.ts:103  logic: || becomes &&. exit 1
+  killed    src/core/hours.ts:103  number: 1 becomes 0. exit 1
+  killed    src/core/hours.ts:112  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:112  word: 'num' becomes 'open'. exit 1
+  killed    src/core/hours.ts:112  word: 'num' becomes 'closed'. exit 1
+  killed    src/core/hours.ts:112  word: 'num' becomes 'wd'. exit 1
+  survived  src/core/hours.ts:113  condition: !isP(peek(), '-') becomes false
+  killed    src/core/hours.ts:113  word: '-' becomes 'unclear'. exit 1
+  killed    src/core/hours.ts:113  word: '-' becomes 'wd'. exit 1
+  survived  src/core/hours.ts:113  number: 1 becomes 0
+  killed    src/core/hours.ts:116  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:119  condition: peek()?.t === 'num' becomes true. exit 1
+  killed    src/core/hours.ts:119  word: 'num' becomes 'open'. exit 1
+  killed    src/core/hours.ts:119  word: 'num' becomes 'closed'. exit 1
+  survived  src/core/hours.ts:121  condition: !fd becomes false
+  survived  src/core/hours.ts:124  condition: fd becomes false
+  survived  src/core/hours.ts:125  number: 1 becomes 0
+  survived  src/core/hours.ts:125  number: 1 becomes 0
+  survived  src/core/hours.ts:127  condition: next?.t === 'num' && fd becomes false
+  survived  src/core/hours.ts:127  operand: delete next?.t === 'num' &&
+  survived  src/core/hours.ts:127  word: 'num' becomes 'wd'
+  killed    src/core/hours.ts:132  condition: peek()?.t !== 'month' becomes false. exit 1
+  killed    src/core/hours.ts:132  compare: !== becomes ===. exit 1
+  killed    src/core/hours.ts:132  word: 'month' becomes 'open'. exit 1
+  killed    src/core/hours.ts:132  word: 'month' becomes 'unclear'. exit 1
+  survived  src/core/hours.ts:134  condition: isP(peek(), ',') && peek(1)?.t === 'month' becomes false
+  survived  src/core/hours.ts:134  word: 'month' becomes 'open'
+  killed    src/core/hours.ts:138  compare: > becomes >=. exit 1
+  killed    src/core/hours.ts:139  compare: < becomes <=. exit 1
+  killed    src/core/hours.ts:139  compare: > becomes >=. exit 1
+  killed    src/core/hours.ts:144  condition: tok?.t === 'ph' becomes true. exit 1
+  killed    src/core/hours.ts:144  condition: tok?.t === 'ph' becomes false. exit 1
+  killed    src/core/hours.ts:144  word: 'ph' becomes 'wd'. exit 1
+  killed    src/core/hours.ts:145  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:145  word: 'wd' becomes 'closed'. exit 1
+  killed    src/core/hours.ts:149  word: '-' becomes 'unclear'. exit 1
+  killed    src/core/hours.ts:149  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:149  word: 'wd' becomes 'open'. exit 1
+  killed    src/core/hours.ts:150  number: 1 becomes 0. timed out after 11 s
+  killed    src/core/hours.ts:151  number: 2 becomes 3. exit 1
+  killed    src/core/hours.ts:155  condition: isP(peek(), ',') && (peek(1)?.t === 'wd' || peek(1)?.t === 'ph') becomes true. exit 1
+  survived  src/core/hours.ts:155  logic: && becomes ||
+  survived  src/core/hours.ts:158  boolean: false becomes true
+  killed    src/core/hours.ts:164  word: 'time' becomes 'open'. exit 1
+  killed    src/core/hours.ts:167  word: '-' becomes 'open'. exit 1
+  killed    src/core/hours.ts:167  word: '-' becomes 'time'. exit 1
+  survived  src/core/hours.ts:170  condition: toTok?.t !== 'time' becomes false
+  killed    src/core/hours.ts:170  word: 'time' becomes 'month'. exit 1
+  survived  src/core/hours.ts:174  compare: <= becomes <
+  killed    src/core/hours.ts:175  condition: to - from > 1440 becomes true. exit 1
+  killed    src/core/hours.ts:177  logic: && becomes ||. exit 1
+  killed    src/core/hours.ts:190  word: '247' becomes 'wd'. exit 1
+  killed    src/core/hours.ts:192  boolean: false becomes true. exit 1
+  killed    src/core/hours.ts:192  number: 0 becomes 1. exit 1
+  survived  src/core/hours.ts:193  condition: peek()?.t === 'mod' becomes false
+  survived  src/core/hours.ts:193  word: 'mod' becomes 'closed'
+  survived  src/core/hours.ts:193  word: 'mod' becomes 'month'
+  survived  src/core/hours.ts:196  word: 'off' becomes 'month'
+  survived  src/core/hours.ts:200  word: 'wd' becomes 'month'
+  survived  src/core/hours.ts:200  word: 'wd' becomes 'num'
+  survived  src/core/hours.ts:200  word: 'ph' becomes 'time'
+  survived  src/core/hours.ts:200  number: 1 becomes 0
+  killed    src/core/hours.ts:202  condition: wd.ph becomes false. exit 1
+  killed    src/core/hours.ts:202  boolean: true becomes false. exit 1
+  killed    src/core/hours.ts:203  condition: (months || wd.set || wd.ph) && isP(peek(), ':') && peek(1)?.t === 'time' becomes true. exit 1
+  killed    src/core/hours.ts:203  logic: || becomes &&. exit 1
+  survived  src/core/hours.ts:203  logic: && becomes ||
+  killed    src/core/hours.ts:203  word: 'time' becomes 'month'. exit 1
+  killed    src/core/hours.ts:206  condition: peek()?.t === 'mod' becomes false. exit 1
+  killed    src/core/hours.ts:206  word: 'mod' becomes 'time'. exit 1
+  killed    src/core/hours.ts:209  word: 'off' becomes 'month'. exit 1
+  survived  src/core/hours.ts:210  condition: times.length becomes false
+  survived  src/core/hours.ts:214  condition: pos === startPos becomes false
+  killed    src/core/hours.ts:221  condition: pos >= toks.length becomes false. exit 1
+  killed    src/core/hours.ts:221  compare: >= becomes >. exit 1
+  killed    src/core/hours.ts:224  boolean: false becomes true. exit 1
+  survived  src/core/hours.ts:228  condition: isP(peek(), ',') becomes true
+  killed    src/core/hours.ts:246  number: 1 becomes 0. exit 1
+  killed    src/core/hours.ts:247  arithmetic: + becomes -. exit 1
+  killed    src/core/hours.ts:247  number: 6 becomes 7. exit 1
+  killed    src/core/hours.ts:252  number: 100 becomes 101. exit 1
+  survived  src/core/hours.ts:253  number: 25 becomes 26
+  killed    src/core/hours.ts:253  arithmetic: * becomes /. exit 1
+  killed    src/core/hours.ts:253  arithmetic: + becomes -. exit 1
+  killed    src/core/hours.ts:254  arithmetic: / becomes *. exit 1
+  killed    src/core/hours.ts:254  arithmetic: / becomes *. exit 1
+  killed    src/core/hours.ts:256  arithmetic: * becomes /. exit 1
+  killed    src/core/hours.ts:256  number: 114 becomes 115. exit 1
+  killed    src/core/hours.ts:256  number: 1 becomes 0. exit 1
+  survived  src/core/hours.ts:265  word: 'unsure' becomes 'open'
+  survived  src/core/hours.ts:265  word: 'unsure' becomes 'month'
+  survived  src/core/hours.ts:266  number: 1 becomes 0
+  killed    src/core/hours.ts:266  number: 3 becomes 4. exit 1
+  killed    src/core/hours.ts:266  number: 10 becomes 11. exit 1
+  survived  src/core/hours.ts:266  number: 26 becomes 27
+  killed    src/core/hours.ts:267  condition: fixed.some(([fm, fd]) => fm === m && fd === d) becomes true. exit 1
+  killed    src/core/hours.ts:267  logic: && becomes ||. exit 1
+  survived  src/core/hours.ts:268  operand: delete m === 12 &&
+  killed    src/core/hours.ts:268  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:268  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:280  arithmetic: * becomes /. exit 1
+  survived  src/core/hours.ts:283  compare: >= becomes >
+  survived  src/core/hours.ts:283  compare: <= becomes <
+  killed    src/core/hours.ts:287  boolean: false becomes true. exit 1
+  killed    src/core/hours.ts:289  condition: rule.weekdays?.has(day.wd) becomes true. exit 1
+  killed    src/core/hours.ts:289  boolean: true becomes false. exit 1
+  survived  src/core/hours.ts:296  word: 'spans' becomes 'open'
+  survived  src/core/hours.ts:297  number: 1 becomes 0
+  killed    src/core/hours.ts:299  condition: !applies(rule, day, holiday) becomes true. exit 1
+  killed    src/core/hours.ts:311  word: 'unclear' becomes 'num'. exit 1
+  survived  src/core/hours.ts:313  word: 'unsure' becomes 'open'
+  survived  src/core/hours.ts:313  word: 'unsure' becomes 'closed'
+  killed    src/core/hours.ts:326  number: 1 becomes 0. exit 1
+  killed    src/core/hours.ts:340  condition: open becomes true. exit 1
+  killed    src/core/hours.ts:347  condition: s.from <= until && s.to > until becomes false. exit 1
+  killed    src/core/hours.ts:347  operand: delete && s.to > until. timed out after 11 s
+  killed    src/core/hours.ts:348  condition: s.to >= start && s.from < start becomes true. timed out after 11 s
+  killed    src/core/hours.ts:348  operand: delete && s.from < start. timed out after 11 s
+  killed    src/core/hours.ts:351  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:351  number: 0 becomes 1. exit 1
+  killed    src/core/hours.ts:351  word: 'open' becomes 'wd'. exit 1
+  killed    src/core/hours.ts:351  boolean: true becomes false. exit 1
+  killed    src/core/hours.ts:352  word: 'open' becomes 'unclear'. exit 1
+  killed    src/core/hours.ts:352  word: 'open' becomes 'month'. exit 1
+  killed    src/core/hours.ts:355  word: 'closed' becomes 'open'. exit 1
+  killed    src/core/hours.ts:361  word: 'numeric' becomes 'unclear'. exit 1
+  killed    src/core/hours.ts:361  word: 'numeric' becomes 'time'. exit 1
+  killed    src/core/hours.ts:361  word: 'numeric' becomes 'open'. exit 1
+  killed    src/core/hours.ts:361  word: 'numeric' becomes 'month'. exit 1
+  killed    src/core/hours.ts:364  word: 'day' becomes 'closed'. exit 1
+  killed    src/core/hours.ts:365  word: 'hour' becomes 'month'. exit 1
+  killed    src/core/hours.ts:365  number: 60 becomes 61. exit 1
+  survived  src/core/hours.ts:370  arithmetic: + becomes -
+  survived  src/core/hours.ts:370  number: 1440 becomes 1441
+  survived  src/core/hours.ts:370  number: 1440 becomes 1441

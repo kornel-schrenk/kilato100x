@@ -5,11 +5,12 @@ import './styles.css';
 import L from 'leaflet';
 import { CATEGORIES, type Category } from './core/categories.ts';
 import { fromRecord, type CellFile, type Meta, type SearchRow } from './core/data.ts';
-import { cellKey, cellsForCircle, distanceM, inPolygons, RADIUS_M, roundDistance, type LatLon } from './core/geo.ts';
+import { distanceM, RADIUS_M, roundDistance, type LatLon } from './core/geo.ts';
 import { budapestLocal, formatMinutes, parseHours, type HoursStatus } from './core/hours.ts';
 import { FEATURES } from './features/index.ts';
+import { initialList, listOf, loadCell as markLoaded, moveTo, neededCells, setNow, setOrder, toggleCategory, type ListState, type World } from './core/listing.ts';
 import type { FeatureCtx } from './features/api.ts';
-import { CATEGORY_WEIGHT, hasWiki, nearby, type Order, type Place, type Row } from './core/nearby.ts';
+import { CATEGORY_WEIGHT, hasWiki, type Order, type Place, type Row } from './core/nearby.ts';
 import { displayName, fold, phoneLanguage, uiLanguage, wikiLinks, type UiLang } from './core/text.ts';
 import { kindLabel, STRINGS } from './i18n.ts';
 import { CATEGORY_COLOR, categoryIcon, ICON, SCENE, TOWER } from './icons.ts';
@@ -17,7 +18,6 @@ import { CATEGORY_COLOR, categoryIcon, ICON, SCENE, TOWER } from './icons.ts';
 // ---------- state ----------
 
 const DEAK_TER: LatLon = { lat: 47.4979, lon: 19.054 };
-const MIN_MOVE_M = 15; // a fix closer than this to the last center is ignored
 const MIN_UPDATE_MS = 2000; // the list is rebuilt at most this often while walking
 const FEATURED_ON_MAP = 40; // full markers on a crowded map: the first rows of the list
 const PAGE = 60; // rows rendered per batch
@@ -36,10 +36,12 @@ const state = {
   mode: 'none' as Mode,
   gps: 'idle' as GpsStatus,
   lastFix: null as LatLon | null,
-  center: null as LatLon | null,
-  outside: false,
-  active: new Set<Category>(),
-  order: 'nearest' as Order,
+  // The center, the categories, the order, the clock and the loaded cells live in `list` and change only through the
+  // steps in src/core/listing.ts, which verify/nearby-check.mjs explores. These read them.
+  get center(): LatLon | null { return list.center; },
+  get outside(): boolean { return list.outside; },
+  get active(): ReadonlySet<Category> { return new Set(list.active); },
+  get order(): Order { return list.order; },
   selected: null as string | null,
   baseRows: [] as Row[], // in the circle, after the category chips and the order
   rows: [] as Row[], // what the list and the map show: baseRows after the optional features
@@ -48,7 +50,10 @@ const state = {
   loadError: false,
 };
 
+let list: ListState = initialList(budapestLocal(new Date()));
 const cells = new Map<string, Place[]>();
+/** What the list steps read: the city boundary and the places of each loaded cell. */
+const world = (): World => ({ boundary: state.meta?.boundary ?? [], cell: (key) => cells.get(key) ?? [] });
 const pending = new Map<string, Promise<void>>();
 const t = () => STRINGS[state.ui];
 
@@ -241,12 +246,6 @@ function loadCell(key: string): Promise<void> {
   return p;
 }
 
-function placesAround(c: LatLon): Place[] {
-  const out: Place[] = [];
-  for (const id of cellsForCircle(c)) out.push(...(cells.get(cellKey(id)) ?? []));
-  return out;
-}
-
 // ---------- the list ----------
 
 let lastBuild = 0;
@@ -259,23 +258,21 @@ function scheduleBuild(force = false) {
 }
 
 async function build() {
-  const c = state.center;
-  if (!c || !state.meta) return;
-  state.outside = !inPolygons(c, state.meta.boundary);
-  if (state.outside) { state.rows = []; renderResults(); drawMap(); return; }
-  try {
-    await Promise.all(cellsForCircle(c).map((id) => loadCell(cellKey(id))));
-    state.loadError = false;
-  } catch {
-    state.loadError = true;
-  }
-  if (state.center !== c) return; // moved on while loading
+  if (!list.center || !state.meta) return;
+  list = moveTo(list, list.center, world(), true); // the boundary may have arrived after the fix
+  const c = list.center!;
+  if (list.outside) { state.rows = []; renderResults(); drawMap(); return; }
+  const keys = neededCells(list);
+  const got = await Promise.allSettled(keys.map((key) => loadCell(key)));
+  state.loadError = got.some((r) => r.status === 'rejected');
+  if (list.center !== c) return; // moved on while loading
+  got.forEach((r, i) => { if (r.status === 'fulfilled') list = markLoaded(list, keys[i]); });
+  list = setNow(list, budapestLocal(new Date()));
   lastBuild = Date.now();
-  const now = budapestLocal(new Date());
-  const all = nearby(placesAround(c), c, new Set(), 'nearest', now);
+  const all = listOf({ ...list, active: [], order: 'nearest' }, world());
   state.counts = Object.fromEntries(CATEGORIES.map((k) => [k, 0])) as Record<Category, number>;
   for (const r of all) state.counts[r.place.cat]++;
-  state.baseRows = nearby(placesAround(c), c, state.active, state.order, now);
+  state.baseRows = listOf(list, world());
   state.rows = withFeatures(state.baseRows);
   renderResults();
   drawMap();
@@ -283,8 +280,9 @@ async function build() {
 }
 
 function setCenter(c: LatLon, opts: { force?: boolean } = {}) {
-  if (state.center && !opts.force && distanceM(state.center, c) < MIN_MOVE_M) return;
-  state.center = c;
+  const next = moveTo(list, c, world(), opts.force); // a fix under 15 m from the center comes back unchanged
+  if (next === list) return;
+  list = next;
   state.shown = PAGE;
   scheduleBuild(opts.force);
 }
@@ -742,9 +740,7 @@ $('#chips').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cat]');
   if (!b) return;
   const c = b.dataset.cat as Category | '';
-  if (!c) state.active.clear();
-  else if (state.active.has(c)) state.active.delete(c);
-  else state.active.add(c);
+  list = toggleCategory(list, c || null);
   state.shown = PAGE;
   userChange = true;
   scheduleBuild(true);
@@ -764,7 +760,7 @@ $('#tools').addEventListener('click', (e) => {
 $('.order').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-order]');
   if (!b) return;
-  state.order = b.dataset.order as Order;
+  list = setOrder(list, b.dataset.order as Order);
   state.shown = PAGE;
   userChange = true;
   scheduleBuild(true);
