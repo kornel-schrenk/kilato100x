@@ -55,7 +55,8 @@ test('directions (src/features/directions.ts): the link holds the place, and Abo
   await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
   expect(href).toContain(`${first.lat.toFixed(5)},${first.lon.toFixed(5)}`); // the place's own position
-  expect(href).toMatch(/^geo:/); // the test phone is an Android Pixel
+  // Android offers its maps apps through a geo: link; an iPhone opens Apple Maps.
+  expect(href).toMatch(test.info().project.name === 'iphone' ? /^https:\/\/maps\.apple\.com\/\?daddr=/ : /^geo:/);
   await page.locator('#btn-detail-close').click();
   await page.locator('#btn-about').click();
   await expect(page.locator('#about')).toContainText('Your own position is not in the link');

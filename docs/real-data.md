@@ -14,13 +14,17 @@ Distances are haversine, within 1,000 m of the point.
 | Deák tér (47.4979, 19.0540) | Hungarian / English articles | 252 / 75 | 268 / 93 | +6% / +24%, see 3 |
 | Csepel centre (47.4300, 19.0700) | Hungarian / English articles | 15 / 2 | 13 / 2 | −13% / 0% |
 
-All places the page shows within 1 km:
+All places the page shows within 1 km, measured again after the build that leaves out Wikipedia articles that are not
+places to look at (stops, schools, streets, districts, companies; 691 city-wide):
 
 | Point | Total | Sights | Food & drink | Shops | Services | Other |
 |---|---|---|---|---|---|---|
-| Deák tér | 3,213 | 475 | 1,144 | 736 | 474 | 384 |
-| Újpest centre | 581 | | 86 | 204 | 131 | |
-| Csepel centre | 264 | | 53 | 101 | 39 | |
+| Deák tér | 3,140 | 402 | 1,144 | 736 | 474 | 384 |
+| Újpest centre | 567 | 36 | 86 | 204 | 131 | 110 |
+| Csepel centre | 254 | 12 | 53 | 101 | 39 | 49 |
+
+Before that change the totals were 3,213, 581 and 264; only sights changed (Deák tér 475). The article counts in the
+first table are the geotagged articles Wikipedia has around each point, not the rows the page shows.
 
 ## Reasons for the differences over 20%
 
@@ -37,9 +41,10 @@ Offices are not in the page, so the intent's 36 offices are not compared.
 
 ## Size on a phone
 
-The 9 data cells a phone loads at Deák tér, the densest point: 1,061 KB raw, 285 KB gzipped. Újpest: 6 cells, 30 KB
-gzipped. Csepel: 6 cells, 15 KB gzipped. The whole city is 412 cells, 1.3 MB gzipped. The search index, loaded only when
-the user opens search, is 602 KB gzipped.
+The 9 data cells a phone loads at Deák tér, the densest point: 1,000 KB raw, 268 KB gzipped. Újpest: 6 cells, 28 KB
+gzipped. Csepel: 6 cells, 14 KB gzipped. The whole city is 411 cells, 1.14 MB gzipped. The search index, loaded only
+when the user opens search, is 586 KB gzipped. The whole first load at Deák tér (page, code, fonts and data, tiles
+left out) is 364 KB gzipped, measured by test/e2e/privacy.spec.ts on the test slice of the same data.
 
 ## Build time on the Pi
 

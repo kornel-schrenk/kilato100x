@@ -7,7 +7,7 @@ test.describe('in Debrecen', () => {
     await expect(page.locator('#notice')).toContainText('Budapest only');
     expect(await rows(page)).toEqual([]);
     await page.locator('#btn-deak').click();
-    await expect(page.locator('#list .row').first()).toBeVisible();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
   });
 });
 
@@ -24,7 +24,7 @@ test.describe('with location refused', () => {
     await expect(hit.locator('.name')).toHaveText('Szent István-bazilika'); // the basilica itself comes before its treasury
     await hit.click();
     await expect(page.locator('#detail h2')).toHaveText('Szent István-bazilika');
-    await expect(page.locator('#list .row').first()).toBeVisible();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
 
     await page.locator('#btn-detail-close').click();
     const before = await center(page);
@@ -67,7 +67,7 @@ test.describe('a slow start', () => {
     await page.route('**/data/meta.json', async (route) => { await new Promise((r) => setTimeout(r, 3000)); await route.fallback(); });
     await page.goto('./');
     await page.locator('#btn-skip').click();
-    await expect(page.locator('#list .row').first()).toBeVisible({ timeout: 10_000 }); // not at the next minute tick
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible({ timeout: 10_000 }); // not at the next minute tick
   });
 });
 
@@ -101,7 +101,7 @@ test.describe('picking a spot', () => {
   test('a tap on a place on the map opens it and leaves the spot where it was', async ({ page }) => {
     await page.goto('./');
     await page.locator('#btn-skip').click();
-    await expect(page.locator('#list .row').first()).toBeVisible();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
     const before = await center(page);
     const r = await placeToTap(page);
     expect(await tapMarker(page, r.id)).toBe(true);
@@ -113,7 +113,7 @@ test.describe('picking a spot', () => {
   test('a search hit shows the place even when a filter would hide it', async ({ page }) => {
     await page.goto('./');
     await page.locator('#btn-skip').click();
-    await expect(page.locator('#list .row').first()).toBeVisible();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
     await page.locator('#chips button[data-cat="stay"]').click();
     await page.locator('#btn-search').click();
     await page.locator('#q').fill('bazilika');

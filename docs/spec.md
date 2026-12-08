@@ -62,10 +62,19 @@ list stays around you, and the map shows "Look around here" (move the list to th
 pick-a-spot mode the spot is the map's centre: a drag or a tap moves it, and opening a row never does (the map zooms
 out around the spot instead of panning).
 
+The map zooms to the places at the top of the list. In a busy place (over 400 places in the circle) it zooms to at most
+about 400 m around you, so "Most relevant", whose first places lie all over the kilometre, does not turn into a heap.
+
+When the phone says its fix may be more than 100 m off, the map draws a dashed ring of that size and says "Your position
+is rough (about N m)", with "Look around here" to pick the spot by hand. When location is refused, "Try location again"
+asks once more; refused again, the page says to allow it in the browser's site settings. While search or About is open,
+the page behind it is inert, so the keyboard and a screen reader stay in the dialog.
+
 ## Near here now
 
 Above the unfiltered list, up to three cards: the nearest open place to eat or drink, the nearest open shop, and the
-nearest sight or culture place with a Wikipedia article that is not closed. Each must have a name. A category, Open now
+sight or culture place with a Wikipedia article that is not closed, picked by the "Most relevant" score among those
+within 300 m (the nearest one when none is that close). Each must have a name. A category, Open now
 or a kind switched on hides the cards, because the list itself is then the answer.
 
 ## Two orders
@@ -98,6 +107,9 @@ kind in the chosen category. Neither changes when "Open now" is switched on. "Op
 the other chips have chosen.
 
 ## Open now
+
+With "Open now" switched on, the places whose hours are not known or unclear are left out, and a line above the list
+says how many, with a button that shows them all again: they are not closed, the page just cannot tell.
 
 The page reads OSM `opening_hours` with its own parser (`src/core/hours.ts`). The rule is **unknown over wrong**. The
 parser either understands a value completely or says "hours unclear" and shows the raw value. It never guesses.
@@ -145,6 +157,15 @@ Wikipedia links:
 3. When neither exists: the English article, else any one.
 
 Each link shows its language code, such as HU or EN, never a flag.
+
+## Search
+
+Search looks through the names of every place in the city, in both languages, once the search index has loaded. Case,
+accents and apostrophes do not count, so `mcdonalds` finds McDonald's and `bazilika` finds Bazilika. Every typed word
+must be in the name. Hits are sorted by a cost in metres (`searchCost` in `src/core/text.ts`): the distance from the
+list's centre, plus 0 m for the exact name, 300 m when a word of the name starts with the first typed word, 600 m
+otherwise, plus 250 m for each name word beyond the typed ones, divided by the category's weight (sights count more
+than services). So the pharmacy 200 m away comes before the one 2 km away that has exactly the typed name.
 
 ## Privacy
 

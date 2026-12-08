@@ -33,6 +33,6 @@ test('the language switch changes the page and is remembered', async ({ page }) 
   await expect(page.locator('html')).toHaveAttribute('lang', 'hu');
   await expect(page.locator('[data-order=nearest]')).toHaveText('Közel');
   await page.reload();
-  await expect(page.locator('#list .row').first()).toBeVisible();
+  await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hu');
 });

@@ -10,8 +10,8 @@ import { budapestLocal, formatMinutes, parseHours, type HoursStatus } from './co
 import { FEATURES } from './features/index.ts';
 import { initialList, listOf, loadCell as markLoaded, moveTo, neededCells, setNow, setOrder, toggleCategory, type ListState, type World } from './core/listing.ts';
 import type { FeatureCtx } from './features/api.ts';
-import { byNearest, CATEGORY_WEIGHT, hasWiki, type Order, type Place, type Row } from './core/nearby.ts';
-import { displayName, fold, phoneLanguage, uiLanguage, wikiLinks, type UiLang } from './core/text.ts';
+import { byNearest, byRelevant, CATEGORY_WEIGHT, hasWiki, type Order, type Place, type Row } from './core/nearby.ts';
+import { displayName, fold, phoneLanguage, searchCost, uiLanguage, wikiLinks, type UiLang } from './core/text.ts';
 import { kindLabel, STRINGS } from './i18n.ts';
 import { CATEGORY_COLOR, categoryIcon, CHIP_ON, ICON, SCENE, TOWER } from './icons.ts';
 
@@ -105,6 +105,7 @@ document.body.innerHTML = `
       <div class="chips tools" id="tools" role="group" hidden></div>
       <p class="notice stale" id="stale" hidden></p>
       <p class="notice" id="notice" hidden></p>
+      <div id="feature-notes"></div>
       <section class="nownear" id="nownear" hidden><h2 class="nownear-title"></h2><div class="nownear-cards"></div></section>
       <ol class="list" id="list">${'<li class="row skel" aria-hidden="true"><span></span><span></span></li>'.repeat(3)}</ol>
       <div class="more" id="more"></div>
@@ -169,7 +170,9 @@ map.createPane('pins').style.zIndex = '420';
 const dots = new (SharpCanvas as any)({ padding: 0, pane: 'dots' }) as L.Canvas;
 const pins = new (SharpCanvas as any)({ padding: 0, tolerance: 6, pane: 'pins' }) as L.Canvas;
 const markerLayer = L.layerGroup().addTo(map);
-const markers = new Map<string, { m: L.CircleMarker; big: boolean }>();
+const markers = new Map<string, { m: L.CircleMarker; big: boolean; look: string }>();
+/** The ids of the full markers in drawing order, last time: unchanged, the markers need no reordering. */
+let lastFront = '';
 let ring: L.Circle | null = null;
 let meMarker: L.Marker | null = null;
 
@@ -225,17 +228,24 @@ function drawMap() {
         : L.circleMarker([p.lat, p.lon], { renderer: dots, interactive: false, radius: dotR, weight: 0, fillColor: CATEGORY_COLOR[p.cat], fillOpacity: 0.6 });
       if (big) m.on('click', () => select(p.id, true, true));
       m.addTo(markerLayer);
-      e = { m, big };
+      e = { m, big, look: big ? '' : `dot ${dotR}` };
       markers.set(p.id, e);
     }
+    // A walk step changes distances, not looks: restyle (and so redraw) only the markers whose look changed.
+    const look = sel ? 'sel' : big ? `big ${hasWiki(p)}` : `dot ${dotR}`;
+    if (look === e.look) return;
+    e.look = look;
     if (sel) e.m.setStyle({ radius: 11, weight: 4, color: TOKEN.ink, fillOpacity: 1 });
     else if (big) e.m.setStyle({ radius: hasWiki(p) ? 6.5 : 5, weight: 1.5, color: TOKEN.panel, fillOpacity: 1 });
     else e.m.setStyle({ radius: dotR });
   });
+  for (const [id, e] of markers) if (!keep.has(id)) { markerLayer.removeLayer(e.m); markers.delete(id); }
   // Drawing order among the markers: the top of the list from the last to the first, then the chosen place.
+  const front = `${dense ? rows.slice(0, featured).map((r) => r.place.id).join(' ') : ''}|${state.selected ?? ''}`;
+  if (front === lastFront) return;
+  lastFront = front;
   if (dense) for (let i = featured - 1; i >= 0; i--) markers.get(rows[i].place.id)?.m.bringToFront();
   if (state.selected) markers.get(state.selected)?.m.bringToFront();
-  for (const [id, e] of markers) if (!keep.has(id)) { markerLayer.removeLayer(e.m); markers.delete(id); }
 }
 
 /**
@@ -249,8 +259,12 @@ function fitToList() {
   const c = list.center;
   if (!c || !state.rows.length) return;
   const n = Math.min(state.rows.length, state.shown, FEATURED_ON_MAP);
-  let far = 0;
-  for (let i = 0; i < n; i++) far = Math.max(far, state.rows[i].distance);
+  const near = state.rows.slice(0, n).map((row) => row.distance).sort((a, b) => a - b);
+  let far = near[near.length - 1] ?? 0;
+  // In Most relevant the full markers spread over the whole circle; at a busy place the 1 km view then heaps 3,000 dots
+  // and 40 markers on your position. Past 400 m the map shows the nearest 15 of them instead, so streets stay readable.
+  const crowded = state.rows.length > 400;
+  if (crowded && far > 400) far = Math.min(400, near[Math.min(near.length, 15) - 1]);
   const r = Math.min(RADIUS_M * 1.05, Math.max(150, far * 1.15 + 20));
   const zoom = Math.min(18, map.getBoundsZoom(L.latLng(c.lat, c.lon).toBounds(2 * r), false));
   map.setView([c.lat, c.lon], zoom, { animate: false });
@@ -318,10 +332,11 @@ async function build() {
   got.forEach((r, i) => { if (r.status === 'fulfilled') list = markLoaded(list, keys[i]); });
   list = setNow(list, budapestLocal(new Date()));
   lastBuild = Date.now();
-  const all = listOf({ ...list, active: [], order: 'nearest' }, world());
+  state.baseRows = listOf(list, world());
+  // The chip counts need every category; with none switched on (the default) that is the list itself, built once.
+  const all = list.active.length ? listOf({ ...list, active: [], order: 'nearest' }, world()) : state.baseRows;
   state.counts = Object.fromEntries(CATEGORIES.map((k) => [k, 0])) as Record<Category, number>;
   for (const r of all) state.counts[r.place.cat]++;
-  state.baseRows = listOf(list, world());
   state.rows = withFeatures(state.baseRows);
   renderResults();
   if (fitPending) fitToList();
@@ -450,7 +465,7 @@ function rowHtml(row: Row): string {
   return `<li class="row${sel}" data-id="${esc(p.id)}" style="--cat:${CATEGORY_COLOR[p.cat]}">
     <button type="button" class="row-main">
       <span class="disc">${categoryIcon(p.cat, 22, p.kind)}</span>
-      <span class="txt"><span class="name">${esc(title)}</span>${subtitle ? `<span class="alt">${esc(subtitle)}</span>` : ''}
+      <span class="txt"><span class="name"${title === p.name ? ' lang="hu"' : ''}>${esc(title)}</span>${subtitle ? `<span class="alt">${esc(subtitle)}</span>` : ''}
         <span class="meta">${p.name ? `<span class="kind">${esc(label)}</span>` : ''}${h ? `<span class="hours ${h.cls}">${esc(h.text)}</span>` : ''}${links.length ? `<span class="wiki" title="${esc(t().wikipedia)}"><span class="w">W</span>${links.map((l) => esc(l.lang.toUpperCase())).join(' · ')}</span>` : ''}</span></span>
       <span class="dist">${distanceHtml(row.distance)}</span>
     </button>
@@ -493,6 +508,7 @@ function renderResults() {
   const rest = state.rows.length - state.shown;
   $('#more').innerHTML = rest > 0 ? `<button type="button" class="pill" id="btn-more">${esc(s.showMore(Math.min(PAGE * 2, rest), rest))}</button>` : '';
   renderNowNear();
+  $('#feature-notes').innerHTML = state.outside ? '' : FEATURES.map((f) => f.note?.(featureCtx) ?? '').join('');
   renderChips();
   renderTools();
   renderOrder();
@@ -503,24 +519,29 @@ function renderResults() {
 const filtered = () => state.active.size > 0 || state.rows.length !== state.baseRows.length;
 
 /**
- * Near here now: the moment, above the list. The nearest open place to eat or drink, the nearest open shop, and the
- * nearest sight with a Wikipedia article that is not closed. Only on the unfiltered list, where the nearest rows are
- * often a toilet, a cash machine and a memorial.
+ * Near here now: the moment, above the list. The nearest open place to eat or drink, the nearest open shop, and a sight
+ * with a Wikipedia article that is not closed: the best "most relevant" score within 300 m (so the church beats an old
+ * office building with an article 10 m nearer), else the nearest. Only on the unfiltered list, where the nearest rows
+ * are often a toilet, a cash machine and a memorial.
  */
+const SIGHT_CARD_M = 300;
 function renderNowNear() {
   const box = $('#nownear');
   const picks: Row[] = [];
   if (!filtered() && !state.outside) {
-    const tests: ((r: Row) => boolean)[] = [
-      (r) => r.place.cat === 'food' && r.hours?.state === 'open',
-      (r) => r.place.cat === 'shops' && r.hours?.state === 'open',
-      (r) => (r.place.cat === 'sights' || r.place.cat === 'culture') && hasWiki(r.place) && r.hours?.state !== 'closed',
-    ];
-    for (const test of tests) {
+    const nearestOf = (test: (r: Row) => boolean) => {
       let best: Row | null = null;
       for (const r of state.rows) if (r.place.name && test(r) && (!best || byNearest(r, best) < 0)) best = r;
-      if (best) picks.push(best);
-    }
+      return best;
+    };
+    const isSight = (r: Row) => (r.place.cat === 'sights' || r.place.cat === 'culture') && hasWiki(r.place) && r.hours?.state !== 'closed';
+    let sight: Row | null = null;
+    for (const r of state.rows) if (r.place.name && isSight(r) && r.distance <= SIGHT_CARD_M && (!sight || byRelevant(r, sight) < 0)) sight = r;
+    for (const pick of [
+      nearestOf((r) => r.place.cat === 'food' && r.hours?.state === 'open'),
+      nearestOf((r) => r.place.cat === 'shops' && r.hours?.state === 'open'),
+      sight ?? nearestOf(isSight),
+    ]) if (pick) picks.push(pick);
   }
   box.hidden = !picks.length;
   if (!picks.length) return;
@@ -534,7 +555,7 @@ function renderNowNear() {
     const links = wikiLinks(p.wiki, phoneLang);
     return `<button type="button" class="nn-card" data-id="${esc(p.id)}" style="--cat:${CATEGORY_COLOR[p.cat]}">
       <span class="nn-top"><span class="disc">${categoryIcon(p.cat, 18, p.kind)}</span><span class="dist">${distanceHtml(r.distance)}</span></span>
-      <span class="nn-name">${esc(title)}</span>
+      <span class="nn-name"${title === p.name ? ' lang="hu"' : ''}>${esc(title)}</span>
       ${h ? `<span class="hours open">${esc(h)}</span>` : links.length ? `<span class="wiki"><span class="w">W</span>${links.slice(0, 2).map((l) => esc(l.lang.toUpperCase())).join(' · ')}</span>` : ''}
     </button>`;
   }).join('');
@@ -683,7 +704,7 @@ function renderDetail() {
   sheet.innerHTML = `
     <div class="sheet-head">
       <span class="disc big">${categoryIcon(p.cat, 28, p.kind)}</span>
-      <div class="txt"><h2 id="detail-title" tabindex="-1">${esc(title)}</h2>${subtitle ? `<p class="alt">${esc(subtitle)}</p>` : ''}<p class="kind">${esc(label)}${p.addr ? ` · ${esc(p.addr)}` : ''}</p></div>
+      <div class="txt"><h2 id="detail-title" tabindex="-1"${title === p.name ? ' lang="hu"' : ''}>${esc(title)}</h2>${subtitle ? `<p class="alt">${esc(subtitle)}</p>` : ''}${p.name || p.addr ? `<p class="kind">${[p.name ? label : '', p.addr ?? ''].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>
       <button class="round" id="btn-detail-close" type="button">${ICON.close}<span class="sr">${esc(s.close)}</span></button>
     </div>
     <div class="sheet-body">
@@ -722,10 +743,18 @@ let firstFix = true;
 let fellBack = false;
 /** Following the phone, the user dragged the map away to look: the list stays around them and the map stops following. */
 let lookAway = false;
+/** Location was refused, and the user asked for it again: a second refusal points to the browser's settings. */
+let askedAgain = false;
+/** The phone's own estimate of how far off the last fix may be, in metres. */
+let accuracy = 0;
+const ROUGH_M = 100;
+let accuracyRing: L.Circle | null = null;
 function onFix(pos: GeolocationPosition) {
   const fix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
   state.gps = 'ok';
   state.lastFix = fix;
+  askedAgain = false;
+  accuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 0;
   if (state.mode === 'manual' && fellBack) {
     // A slow first fix (indoors, a cold start) after the timeout: follow the phone now, as if it had come in time.
     fellBack = false;
@@ -750,7 +779,9 @@ function onFix(pos: GeolocationPosition) {
 function gpsFailed(status: GpsStatus) {
   state.gps = status;
   if (watchId != null && status === 'denied') { navigator.geolocation.clearWatch(watchId); watchId = null; }
-  if (state.mode !== 'gps') goManual(state.center ?? DEAK_TER, { zoom: state.center ? map.getZoom() : 15, auto: true, fit: !state.center });
+  // No list yet: show Deák tér. Already looking at a spot (the user picked one, or asked for location again): stay there.
+  if (state.mode === 'none') goManual(DEAK_TER, { zoom: 15, auto: true });
+  else if (state.mode === 'manual' && status === 'denied') fellBack = false;
   renderMapNote();
 }
 
@@ -771,7 +802,14 @@ function goManual(c: LatLon, o: { zoom?: number; auto?: boolean; fit?: boolean }
 }
 
 function backToMe() {
-  if (!state.lastFix) { startGps(); return; }
+  if (state.gps === 'denied' || !state.lastFix) {
+    // Ask again: a phone that allows it this time takes over from the spot, as a late first fix does.
+    if (state.gps === 'denied') askedAgain = true;
+    fellBack = true;
+    if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    startGps();
+    return;
+  }
   fellBack = false;
   if (state.mode === 'gps') {
     // Following the phone all along, the map was only dragged away: bring it back, the list never left.
@@ -791,19 +829,31 @@ function backToMe() {
 function renderMapNote() {
   const note = $('.map-note');
   const s = t();
+  const rough = state.mode === 'gps' && state.gps === 'ok' && accuracy > ROUGH_M;
   let text = '';
   if (state.gps === 'locating' && state.mode !== 'manual') text = s.locating;
-  else if (state.mode === 'manual') text = state.gps === 'denied' ? s.denied : state.gps === 'unavailable' ? s.unavailable : s.manual;
+  else if (state.mode === 'manual') text = state.gps === 'denied' ? (askedAgain ? s.deniedSettings : s.denied) : state.gps === 'unavailable' ? s.unavailable : s.manual;
   else if (state.mode === 'gps' && lookAway) text = s.lookAway;
+  else if (rough) text = s.rough(Math.round(accuracy / 50) * 50);
   note.hidden = !text;
   note.querySelector('p')!.textContent = text;
   const look = $('#btn-look');
-  look.hidden = !(state.mode === 'gps' && lookAway);
+  look.hidden = !(state.mode === 'gps' && (lookAway || rough));
   look.textContent = s.lookHere;
   const me = $('#btn-me');
-  me.hidden = !((state.mode === 'manual' && state.gps !== 'denied' && 'geolocation' in navigator) || (state.mode === 'gps' && lookAway));
-  me.querySelector('span')!.textContent = s.backToMe;
-  app.classList.toggle('look-away', state.mode === 'gps' && lookAway);
+  const geo = 'geolocation' in navigator;
+  // Refused once: offer to ask again. Refused again: only the browser's settings can undo it, and the note says so.
+  const retry = state.mode === 'manual' && state.gps === 'denied' && geo && !askedAgain;
+  me.hidden = !((state.mode === 'manual' && state.gps !== 'denied' && geo) || retry || (state.mode === 'gps' && lookAway));
+  me.querySelector('span')!.textContent = retry ? s.tryLocation : s.backToMe;
+  me.classList.toggle('retry', retry);
+  app.classList.toggle('look-away', state.mode === 'gps' && (lookAway || rough));
+  // A rough fix draws how far off it may be, so the exact-looking dot is not taken at its word.
+  if (rough && state.lastFix) {
+    const ll: L.LatLngExpression = [state.lastFix.lat, state.lastFix.lon];
+    if (!accuracyRing) accuracyRing = L.circle(ll, { radius: accuracy, interactive: false, color: TOKEN.ink, weight: 1.5, dashArray: '4 6', fillColor: TOKEN.ink, fillOpacity: 0.06 }).addTo(map);
+    else accuracyRing.setLatLng(ll).setRadius(accuracy);
+  } else if (accuracyRing) { accuracyRing.remove(); accuracyRing = null; }
 }
 
 // Following the phone, a drag only moves the map: the list stays around you, and "Look around here" moves it.
@@ -834,6 +884,12 @@ let searchRows: SearchRow[] | null = null;
 let searchFolded: string[] = [];
 let searchNames: string[] = [];
 
+/** While search or About is open, everything behind it is inert: Tab stays in the dialog, a screen reader too. */
+function syncInert() {
+  const open = !$('#search').hidden || !$('#about').hidden;
+  for (const el of document.querySelectorAll<HTMLElement>('.bar, .mapwrap, .panel, #detail')) el.inert = open;
+}
+
 let searchOpener: HTMLElement | null = null;
 let searchLoading: Promise<void> | null = null;
 
@@ -843,6 +899,7 @@ function openSearch() {
     searchOpener = document.activeElement as HTMLElement;
     $('#search').hidden = false;
     layerOpened('search');
+    syncInert();
   }
   $('#search').setAttribute('aria-label', s.search);
   const q = $<HTMLInputElement>('#q');
@@ -887,23 +944,20 @@ function runSearch() {
   more.hidden = true;
   if (!searchRows) { out.innerHTML = ''; if (words.length) loadSearch(); return; }
   if (!words.length) { out.innerHTML = ''; return; }
-  // Best match first: the whole name, then a name with a word that starts with the first word typed, then any match.
-  // Among equal matches, the lowest cost wins: the distance, plus 250 m for each word of the name beyond those typed,
-  // divided by the category weight of "most relevant". So "bazilika" at Deák tér finds the basilica 320 m away before its
-  // treasury (300 m, two more words), a souvenir shop named Bazilika, and another basilica 10 km away.
+  // Lowest cost first (searchCost in src/core/text.ts): distance plus a penalty for a looser match and for extra words,
+  // divided by the category weight. So "bazilika" at Deák tér finds the basilica 320 m away before its treasury, a
+  // souvenir shop named Bazilika and another basilica 10 km away, and "gyogyszertar" a pharmacy 490 m away before one
+  // with the same name 16 km away. Every match is ranked (about 28,000 names, a few milliseconds).
   const ref = state.center ?? DEAK_TER;
-  const hits: { i: number; rank: number; cost: number }[] = [];
-  // Every match is ranked (about 28,000 names, a few milliseconds), so a short word still finds the nearest place.
+  const hits: { i: number; cost: number }[] = [];
   for (let i = 0; i < searchRows.length; i++) {
     const f = searchFolded[i];
-    if (!words.every((w) => f.includes(w))) continue;
-    const name = searchNames[i];
-    const rank = name === words.join(' ') ? 0 : f.split(' ').some((x) => x.startsWith(words[0])) ? 1 : 2;
-    const extra = Math.max(0, name.split(' ').length - words.length);
+    if (!f.includes(words[0])) continue; // the cheap test first
     const d = distanceM(ref, { lat: searchRows[i][3], lon: searchRows[i][4] });
-    hits.push({ i, rank, cost: (d + 250 * extra) / CATEGORY_WEIGHT[searchRows[i][2]] });
+    const cost = searchCost(f, searchNames[i], words, d, CATEGORY_WEIGHT[searchRows[i][2]]);
+    if (cost !== null) hits.push({ i, cost });
   }
-  hits.sort((a, b) => a.rank - b.rank || a.cost - b.cost);
+  hits.sort((a, b) => a.cost - b.cost || a.i - b.i);
   out.innerHTML = hits.length
     ? hits.slice(0, 30).map(({ i }) => {
       const [name, alt, cat, lat, lon, id] = searchRows![i];
@@ -920,6 +974,7 @@ function closeSearch(refocus = true) {
   if ($('#search').hidden) return;
   $('#search').hidden = true;
   layerClosed('search');
+  syncInert();
   if (refocus && searchOpener?.isConnected) searchOpener.focus({ preventScroll: true });
 }
 
@@ -931,6 +986,7 @@ function closeAbout() {
   if ($('#about').hidden) return;
   $('#about').hidden = true;
   layerClosed('about');
+  syncInert();
   if (aboutOpener?.isConnected) aboutOpener.focus({ preventScroll: true });
 }
 
@@ -956,7 +1012,7 @@ function openAbout() {
     ${meta && dataAgeDays(meta) > STALE_DAYS ? `<p class="notice stale">${esc(s.dataStale)}</p>` : ''}
     <p class="small"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap ODbL</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · ${esc(s.licence)}</p>`;
   $('#about').setAttribute('aria-label', s.aboutTitle);
-  if ($('#about').hidden) { $('#about').hidden = false; layerOpened('about'); }
+  if ($('#about').hidden) { $('#about').hidden = false; layerOpened('about'); syncInert(); }
   $('#btn-about-close').onclick = closeAbout;
   $('#btn-about-close').focus({ preventScroll: true });
   for (const b of document.querySelectorAll<HTMLButtonElement>('.lang-choice button')) b.onclick = () => { setLang(b.dataset.lang as UiLang); openAbout(); };
@@ -1051,6 +1107,12 @@ $('#chips').addEventListener('click', (e) => {
   scheduleBuild(true);
 });
 $('#lead-tools').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
+  if (!b) return;
+  userChange = true;
+  FEATURES.find((f) => f.id === b.dataset.feature)?.onTool?.(b, featureCtx);
+});
+$('#feature-notes').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-feature]');
   if (!b) return;
   userChange = true;
@@ -1155,7 +1217,9 @@ start();
 // A read-only view of what the list and the map show, for the end-to-end tests. It sends nothing and changes nothing.
 Object.defineProperty(window, 'kilato', {
   value: Object.freeze({
-    rows: () => state.rows.map((r) => ({ id: r.place.id, lat: r.place.lat, lon: r.place.lon, cat: r.place.cat, kind: r.place.kind, open: r.hours?.state ?? null, wiki: !!r.place.wiki, distance: r.distance })),
+    rows: () => state.rows.map((r) => ({ id: r.place.id, name: r.place.name ?? '', lat: r.place.lat, lon: r.place.lon, cat: r.place.cat, kind: r.place.kind, open: r.hours?.state ?? null, wiki: !!r.place.wiki, distance: r.distance })),
+    /** The part of the world the map shows. */
+    view: () => { const b = map.getBounds(); return { north: b.getNorth(), south: b.getSouth(), west: b.getWest(), east: b.getEast() }; },
     center: () => (state.center ? { ...state.center } : null),
     markers: () => [...markers.keys()],
     /** Where a place's marker is drawn, in pixels from the map's top left corner, so a test can tap it. */

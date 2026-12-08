@@ -36,13 +36,15 @@ jobs:
           python-version: '3.12'
       - run: pip install osmium==4.3.2
       - run: npm ci
-      # Wikipedia answers are cached by ISO week, so a re-run in the same week asks Wikipedia nothing twice.
+      # Wikipedia answers are cached by ISO week, so a re-run in the same week asks Wikipedia nothing twice. The cache is
+      # saved even when a later step fails (Wikipedia refusing for a while, a failed test), so the next try starts from it.
       - id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .cache/wiki
-          key: wiki-${{ steps.week.outputs.week }}
+          key: wiki-${{ steps.week.outputs.week }}-${{ github.run_id }}
+          restore-keys: wiki-${{ steps.week.outputs.week }}-
       # The 332 MB extract too: a push to main in the same week builds from this week's copy and downloads nothing.
       - uses: actions/cache@v4
         with:
@@ -51,11 +53,21 @@ jobs:
             .cache/hungary-latest.json
           key: osm-${{ steps.week.outputs.week }}
       - run: npm run data
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .cache/wiki
+          key: wiki-${{ steps.week.outputs.week }}-${{ github.run_id }}
       - run: npm test
       - run: npm run build
-      # Nothing is published unless the browser tests pass (recorded data, a faked location, tiles from a local image).
-      - run: npx playwright install --with-deps chromium
+      # Nothing is published unless the browser tests pass, as an Android phone (Chromium) and as an iPhone (WebKit):
+      # recorded data, a faked location, tiles from a local image.
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      # A link preview needs the image's full address, which only Pages knows: write it into the built page.
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: sed -i 's#content="og.png"#content="${{ steps.pages.outputs.base_url }}/og.png"#' dist/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

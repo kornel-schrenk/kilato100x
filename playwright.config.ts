@@ -14,11 +14,15 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}/`,
-    ...devices['Pixel 7'],
     locale: 'en-GB',
     timezoneId: 'Europe/Budapest',
     trace: 'retain-on-failure',
   },
+  // Chrome on Android and Safari on iOS, the two phone browsers the page is for. WebKit stands in for Safari.
+  projects: [
+    { name: 'android', use: { ...devices['Pixel 7'] } },
+    { name: 'iphone', use: { ...devices['iPhone 13'] } },
+  ],
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,

@@ -48,7 +48,8 @@ npm run test:e2e    # browser tests on a production build, with recorded data an
 ```
 
 The browser tests never use live services. Data comes from `test/fixtures/` and map tiles from a local image. A
-request to any other host fails the test. Once per machine, run `npx playwright install chromium`.
+request to any other host fails the test. Each test runs twice, as an Android phone (Chromium) and as an iPhone
+(WebKit, the engine of Safari). Once per machine, run `npx playwright install chromium webkit`.
 
 The nearby list also has a property check. `node verify/nearby-check.mjs` runs the page's own list steps
 (`src/core/listing.ts`) through every state of a small model: 4 positions, 10 places, 3 categories, 2 orders and 5
@@ -61,10 +62,14 @@ can see which ones each check catches.
 
 1. Push the repository to GitHub.
 2. Under **Settings > Pages**, set **Source** to **GitHub Actions**.
-3. Under **Actions**, run **Data and Pages** once, or wait for Monday.
+3. Under **Actions**, run **Data and Pages** by hand once, and check that it finished green, before you give anyone the
+   address. The workflow has not run anywhere yet. Then open the page once on a real iPhone: the tests run WebKit, which
+   is close to Safari but not the same.
 
 `.github/workflows/pages.yml` rebuilds the data every Monday from the newest extract and publishes the page. The page
-shows the date of its data. After 10 days it warns that the weekly rebuild may have stalled.
+shows the date of its data. After 10 days it warns that the weekly rebuild may have stalled. GitHub switches off a
+scheduled workflow in a repository with no activity for 60 days: if the warning shows, run **Data and Pages** by hand
+and switch the workflow back on under **Actions**.
 `.github/workflows/ci.yml` runs the tests on every push.
 
 ## How it decides

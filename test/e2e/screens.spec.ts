@@ -157,7 +157,7 @@ test.describe('ways out', () => {
     await page.locator('#btn-detail-close').click();
     await expect(page.locator('#detail')).toBeHidden();
     expect(page.url()).toBe(url);
-    await expect(page.locator('#list .row').first()).toBeVisible();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
   });
 
   test('with the keyboard: Enter on a row moves focus into the place, Esc brings it back to the row', async ({ page }) => {

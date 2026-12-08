@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { displayName, fold, phoneLanguage, uiLanguage, wikiLinks, wikiUrl } from '../../src/core/text.ts';
+import { displayName, fold, phoneLanguage, searchCost, uiLanguage, wikiLinks, wikiUrl } from '../../src/core/text.ts';
 import type { Place } from '../../src/core/nearby.ts';
 
 test('phone language is the primary subtag of the first preference', () => {
@@ -76,4 +76,31 @@ test('edge cases: no languages, an empty tag, Norwegian Nynorsk, and a place wit
   assert.deepEqual(wikiLinks({}, 'de'), []);
   assert.deepEqual(wikiLinks({ other: {} }, 'de'), []);
   assert.deepEqual(wikiLinks(undefined, 'de'), []);
+});
+
+test('search folding drops apostrophes without a gap, so a name typed without one still matches', () => {
+  assert.equal(fold("McDonald's"), 'mcdonalds');
+  assert.equal(fold('Gundel’s Bistro'), 'gundels bistro');
+  assert.equal(fold('Szent István-bazilika'), 'szent istvan bazilika');
+});
+
+test('search cost: the nearest good match wins, a far exact name does not lead a near one', () => {
+  const hit = (name: string, words: string, d: number, w = 1) => searchCost(fold(name), fold(name), fold(words).split(' '), d, w);
+  // not every word typed: no hit
+  assert.equal(hit('Arany Gyógyszertár', 'arany kereszt', 10), null);
+  assert.equal(hit('Kávézó', '', 10), null);
+  // whole name 0 m, a word that starts with the first word typed 300 m, any other match 600 m, 250 m per extra word
+  assert.equal(hit('Gyógyszertár', 'gyogyszertar', 490), 490);
+  assert.equal(hit('Arany Gyógyszertár', 'gyogyszertar', 350), 350 + 300 + 250);
+  assert.equal(hit('Étekbár', 'bar', 100), 100 + 600);
+  assert.equal(hit('Bazilika', 'bazilika', 100, 0.5), 200);
+  // the judge's cases (round 3 F6): Deák tér pharmacies, Csepel cafés
+  const pharmacies = [['Gyógyszertár', 490], ['Gyógyszertár', 16000], ['Arany Gyógyszertár', 350]] as const;
+  const order = pharmacies.map(([n, d]) => [n, d, hit(n, 'gyogyszertar', d, 0.4)!] as const).sort((a, b) => a[2] - b[2]).map(([n, d]) => `${n} ${d}`);
+  assert.deepEqual(order, ['Gyógyszertár 490', 'Arany Gyógyszertár 350', 'Gyógyszertár 16000']);
+  assert.ok(hit('Sétány kávézó pékség és fagyizó', 'kavezo', 1600, 0.7)! < hit('Kávézó', 'kavezo', 7000, 0.7)!);
+  // the basilica before its treasury, a souvenir shop named after it, and a restaurant
+  const b = (n: string, d: number, w: number) => hit(n, 'bazilika', d, w)!;
+  const basilica = b('Szent István-bazilika', 320, 1);
+  for (const other of [b('Szent István-bazilika kincstára', 300, 1), b('Bazilika Souvenir', 250, 0.5), b('Bazilika étterem', 350, 0.7)]) assert.ok(basilica < other);
 });

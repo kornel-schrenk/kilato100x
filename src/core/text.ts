@@ -61,7 +61,29 @@ export function wikiLinks(w: WikiRef | undefined, phoneLang: string): WikiLink[]
   return out;
 }
 
-/** Folds case and Hungarian accents for name search: "Széchenyi" and "szechenyi" match. */
+/**
+ * Folds case and Hungarian accents for name search: "Széchenyi" and "szechenyi" match. Apostrophes go without a gap,
+ * so "mcdonalds" finds "McDonald's"; other punctuation splits words.
+ */
 export function fold(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’ʼ`´]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/** How much worse than a whole-name match a name with a word starting with the first word typed (300 m), or any match (600 m), is. */
+export const MATCH_PENALTY_M = [0, 300, 600] as const;
+/** Each word of the name beyond the words typed counts as this many metres farther. */
+export const EXTRA_WORD_M = 250;
+
+/**
+ * The cost of a search hit, lower first, or null when the name does not match every word typed. `folded` is the folded
+ * name and second name together, `name` the folded name alone, `words` the folded words typed. The cost is metres: the
+ * distance, plus a penalty for a looser match and for each extra word of the name, divided by the category weight of
+ * "most relevant". So the nearest good match wins, and a far place with the exact name does not lead a near one.
+ */
+export function searchCost(folded: string, name: string, typed: readonly string[], distance: number, weight: number): number | null {
+  const words = typed.filter(Boolean);
+  if (!words.length || !words.every((w) => folded.includes(w))) return null;
+  const rank = name === words.join(' ') ? 0 : folded.split(' ').some((x) => x.startsWith(words[0])) ? 1 : 2;
+  const extra = Math.max(0, name.split(' ').length - words.length);
+  return (distance + MATCH_PENALTY_M[rank] + EXTRA_WORD_M * extra) / weight;
 }

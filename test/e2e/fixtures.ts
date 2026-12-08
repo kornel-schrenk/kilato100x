@@ -73,14 +73,14 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-type Row = { id: string; lat: number; lon: number; cat: string; kind: string; open: string | null; wiki: boolean; distance: number };
+type Row = { id: string; name: string; lat: number; lon: number; cat: string; kind: string; open: string | null; wiki: boolean; distance: number };
 export const rows = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { rows(): Row[] } }).kilato.rows());
 export const markers = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { markers(): string[] } }).kilato.markers());
 
 /** Open the page with location already allowed, and wait for the first list. */
 export async function openAt(page: Page) {
   await page.goto('./');
-  await expect(page.locator('#list .row').first()).toBeVisible();
+  await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
 }
 
 /** Haversine distance in metres, written out again here so the test does not trust the page's own function. */
