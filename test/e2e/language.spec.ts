@@ -2,7 +2,7 @@ import { test, expect, DEAK, openAt } from './fixtures.ts';
 
 test.use({ geolocation: DEAK, permissions: ['geolocation'] });
 
-for (const [locale, ui, nearest] of [['hu-HU', 'hu', 'Legközelebbi'], ['en-GB', 'en', 'Nearest'], ['de-DE', 'en', 'Nearest']] as const) {
+for (const [locale, ui, nearest] of [['hu-HU', 'hu', 'Közel'], ['en-GB', 'en', 'Nearest'], ['de-DE', 'en', 'Nearest']] as const) {
   test.describe(`a phone set to ${locale}`, () => {
     test.use({ locale });
     test(`shows the page in ${ui === 'hu' ? 'Hungarian' : 'English'}`, async ({ page }) => {
@@ -31,7 +31,7 @@ test('the language switch changes the page and is remembered', async ({ page }) 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.locator('#btn-lang').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hu');
-  await expect(page.locator('[data-order=nearest]')).toHaveText('Legközelebbi');
+  await expect(page.locator('[data-order=nearest]')).toHaveText('Közel');
   await page.reload();
   await expect(page.locator('#list .row').first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hu');

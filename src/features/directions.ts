@@ -6,8 +6,8 @@ import type { Place } from '../core/nearby.ts';
 import type { Feature } from './api.ts';
 
 const TEXT = {
-  hu: { button: 'Útvonal', privacy: 'Az Útvonal gomb a telefon térképalkalmazását nyitja meg a hellyel mint úti céllal (számítógépen az openstreetmap.org-ot). A te helyzeted nincs a linkben.' },
-  en: { button: 'Directions', privacy: 'Directions opens the place in your phone\'s maps app, or on openstreetmap.org on a computer. Your own position is not in the link.' },
+  hu: { button: 'Útvonal', osm: 'Mutasd az OpenStreetMapen', privacy: 'Az Útvonal gomb a telefon térképalkalmazását nyitja meg a hellyel mint úti céllal (számítógépen az openstreetmap.org-ot). A te helyzeted nincs a linkben.' },
+  en: { button: 'Directions', osm: 'Show on OpenStreetMap', privacy: 'Directions opens the place in your phone\'s maps app, or on openstreetmap.org on a computer. Your own position is not in the link.' },
 } as const;
 
 export function directionsUrl(p: Place, label: string, ua: string): string {
@@ -23,7 +23,10 @@ export const directions: Feature = {
   id: 'directions',
   detail(p, ctx) {
     const label = p.name ?? '';
-    return `<a class="directions" href="${ctx.esc(directionsUrl(p, label, navigator.userAgent))}" target="_blank" rel="noopener">${PIN}<span>${ctx.esc(TEXT[ctx.ui()].button)}</span></a>`;
+    const url = directionsUrl(p, label, navigator.userAgent);
+    // On a computer the link shows the place on openstreetmap.org, which gives no directions: the button says so.
+    const text = url.startsWith('https://www.openstreetmap.org/') ? TEXT[ctx.ui()].osm : TEXT[ctx.ui()].button;
+    return `<a class="directions" href="${ctx.esc(url)}" target="_blank" rel="noopener">${PIN}<span>${ctx.esc(text)}</span></a>`;
   },
   privacy: (ui) => TEXT[ui].privacy,
 };

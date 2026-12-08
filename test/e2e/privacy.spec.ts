@@ -45,6 +45,9 @@ test('a three-step walk sends the position nowhere, and talks only to this site 
 test('a first load at Deák tér is light: the page, its code and the data, gzipped', async ({ page, net }) => {
   await openAt(page);
   await page.waitForLoadState('networkidle');
+  // Bodies are read as the responses arrive: wait until every data cell asked for has one, or the sum comes up short.
+  const isCell = (u: string) => u.includes('/data/cells/');
+  await expect.poll(() => net.responses.filter((r) => isCell(r.url)).length).toBe(net.requests.filter((r) => isCell(r.url)).length);
   let total = 0;
   const parts: Record<string, number> = {};
   for (const r of net.responses) {

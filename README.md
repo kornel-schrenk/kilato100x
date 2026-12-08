@@ -8,6 +8,8 @@ now and Wikipedia links.**
 Kilátó ("lookout" in Hungarian) is one static web page. Open it, allow location, and it lists every place within
 1,000 m:
 
+- **Near here now.** Above the list, the nearest open place to eat or drink, the nearest open shop and the nearest sight
+  with a Wikipedia article.
 - **Two orders.** Nearest first, or most relevant: one score from distance, category, a Wikipedia article and open now.
 - **Category filters** that work with either order.
 - **Open now**, worked out from OpenStreetMap opening hours. When the hours can't be read for sure, the page says
@@ -18,7 +20,8 @@ Kilátó ("lookout" in Hungarian) is one static web page. Open it, allow locatio
 - **Names as OpenStreetMap has them**, with the name in the page's language underneath when it differs.
 
 If location is off, tap or drag the map, or search a place by name. While the page follows your location, a tap on the
-map only closes the open place, so a stray thumb never loses your position; drag the map to look somewhere else. Outside
+map only closes the open place and a drag only moves the map, so a stray thumb never loses your position; "Look around
+here" then moves the list to where you dragged. The phone's Back button closes an open place, search or About. Outside
 Budapest the page says it covers Budapest only for now.
 
 ## Run it

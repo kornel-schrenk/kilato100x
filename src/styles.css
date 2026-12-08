@@ -97,7 +97,12 @@ a { color: var(--teal); }
   background: var(--bg); color: var(--ink); box-shadow: var(--sh-float);
 }
 .round:active { transform: scale(0.94); }
-.round.lang { font: 800 var(--t-small)/1 var(--display); letter-spacing: 0.08em; }
+.langpill {
+  display: inline-flex; align-items: center; gap: 2px; height: var(--tap); padding: 0 5px; border: 0; border-radius: var(--r-pill);
+  background: var(--bg); color: var(--ink); box-shadow: var(--sh-float); font: 800 var(--t-small)/1 var(--display); letter-spacing: 0.06em;
+}
+.langpill span { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: var(--r-pill); color: var(--mute); }
+.langpill span.on { background: var(--ink); color: var(--panel); }
 
 @media (min-width: 820px), (orientation: landscape) and (max-height: 560px) {
   .app, .app[data-state='intro'] {
@@ -107,7 +112,7 @@ a { color: var(--teal); }
   }
   .bar { grid-area: bar; background: var(--ink); padding-top: calc(var(--s2) + var(--safe-t)); }
   .brand { box-shadow: none; }
-  .round { box-shadow: none; }
+  .round, .langpill { box-shadow: none; }
 }
 
 /* ---------- map furniture ---------- */
@@ -157,8 +162,52 @@ a { color: var(--teal); }
 .intro.busy .cta { opacity: 0.7; }
 .link { display: inline-block; background: none; border: 0; padding: var(--s3) 0; min-height: var(--tap); color: var(--teal); text-decoration: underline; text-underline-offset: 3px; font-size: var(--t-body); }
 .intro .link { display: block; margin: var(--s1) auto 0; }
+/* A small phone: the button and the skip link fit on the first screen, down to 560 px of height. The map is a strip
+   under the header and the drawn scene shrinks before any word moves below the fold. */
+@media (max-height: 760px) {
+  .app[data-state='intro'] { grid-template-rows: minmax(96px, 16dvh) 1fr; }
+  .scene-wrap { height: clamp(64px, 14dvh, 110px); }
+  .intro h1 { margin-top: var(--s3); }
+  .intro .lead { margin-bottom: var(--s4); }
+}
+/* A phone on its side: the panel is beside the map and only 300 px high, so the scene goes. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .scene-wrap { display: none; }
+  .intro { padding-top: var(--s3); }
+  .intro h1 { font-size: var(--t-title); margin: 0 0 var(--s1); }
+  .intro .lead { margin-bottom: var(--s3); font-size: var(--t-body); }
+  .cta { min-height: 48px; }
+}
 
 .results { padding: 0 0 var(--s2); }
+/* Until the first list is built: a line that says so and three grey rows, never a bare 0. */
+.loading-text { margin: 0; padding: var(--s4) var(--s4) var(--s2); font: 600 var(--t-lead)/1.2 var(--display); color: var(--mute); }
+.results:not(.loading) .loading-text, .results:not(.loading) .skel { display: none; }
+.results.loading .summary, .results.loading .chiprow, .results.loading #tools, .results.loading .more, .results.loading .foot { display: none; }
+.skel { display: grid; grid-template-columns: var(--tap) 1fr; gap: var(--s3); align-items: center; padding: var(--s3) var(--s2); min-height: 64px; }
+.skel span { height: var(--tap); border-radius: 50%; background: var(--line); }
+.skel span + span { height: 14px; border-radius: var(--r-xs); width: 70%; }
+@media (prefers-reduced-motion: no-preference) { .skel span { animation: wait 1.2s ease-in-out infinite alternate; } }
+@keyframes wait { from { opacity: 0.5; } to { opacity: 1; } }
+/* Outside Budapest, or nothing loaded: the message and its button lead the panel. */
+.results.blocked .summary, .results.blocked .chiprow, .results.blocked #tools, .results.blocked .nownear { display: none; }
+.results.blocked .notice { margin-top: var(--s4); }
+
+/* Near here now: three cards above the list, the nearest open place to eat, the nearest open shop, the nearest sight. */
+.nownear { padding: 0 var(--s4) var(--s2); }
+.nownear-title { margin: 0 0 var(--s2); font: 800 var(--t-small)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); }
+.nownear-cards { display: flex; gap: var(--s2); }
+.nn-card {
+  flex: 1 1 0; min-width: 0; max-width: 12rem; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--s2);
+  text-align: left; border: 0; border-radius: var(--r-m); background: var(--panel); box-shadow: inset 0 3px 0 var(--cat), inset 0 0 0 1.5px var(--line);
+}
+.nn-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: var(--s1); }
+.nn-card .disc { width: 28px; height: 28px; flex: none; }
+.nn-card .dist { padding: 0; }
+.nn-card .dist b { font-size: var(--t-lead); }
+.nn-name { font-weight: 650; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.nn-card .hours { font-size: var(--t-small); white-space: nowrap; }
+.nn-card:active { transform: scale(0.98); }
 /* The count and the order switch share a row when they fit; the caption runs underneath. */
 .summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4) var(--s2); }
 .count { font: 800 var(--t-hero)/0.9 var(--display); color: var(--accent); letter-spacing: -0.01em; }
@@ -186,8 +235,8 @@ a { color: var(--teal); }
 .chip:active { transform: scale(0.96); }
 .chip .glyph { color: var(--cat, var(--ink)); }
 .chip em { font-style: normal; font-size: var(--t-small); color: var(--mute); }
-.chip.on { background: var(--cat, var(--ink)); color: var(--panel); box-shadow: none; }
-.chip.on .glyph, .chip.on em { color: var(--panel); }
+.chip.on { background: var(--cat-on, var(--cat, var(--ink))); color: var(--on-text, var(--panel)); box-shadow: none; }
+.chip.on .glyph, .chip.on em { color: var(--on-text, var(--panel)); }
 .chip.zero:not(.on) { opacity: 0.5; }
 .chiprow { display: flex; align-items: center; }
 .chiprow .chips { flex: 1; min-width: 0; }
@@ -232,7 +281,7 @@ a { color: var(--teal); }
 .foot p { margin: var(--s1) 0; }
 .foot .stale { color: var(--panel); background: var(--accent); padding: var(--s2) var(--s3); border-radius: var(--r-s); font-weight: 600; }
 .foot .link { padding: 0 var(--s1); font-size: inherit; vertical-align: middle; }
-.credits a { color: var(--teal); }
+.credits a { color: var(--teal); display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); }
 
 /* ---------- detail sheet ---------- */
 
@@ -257,6 +306,10 @@ a { color: var(--teal); }
 .dist-line { margin: 0; }
 .dist-line b { font: 800 var(--t-hero)/1 var(--display); }
 .dist-line small { font: 600 var(--t-body)/1 var(--display); color: var(--mute); margin-left: 2px; }
+.dist-line.from-you { font: 600 var(--t-body)/1 var(--display); color: var(--mute); }
+.dist-line.from-you b { font-size: var(--t-title); color: var(--ink); }
+.dist-line.from-you small { margin-right: var(--s1); }
+#detail-title:focus:not(:focus-visible) { outline: none; }
 /* Under 5 m the distance is a word, not a number: set in the small caps of the label face, never the numeral size. */
 .dist b.word, .dist-line b.word { font: 800 var(--t-small)/1.4 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
 .sheet .hours { font-size: var(--t-lead); margin: 0; }
@@ -318,7 +371,7 @@ a { color: var(--teal); }
 .chip.open-now.on { background: var(--teal); color: var(--panel); }
 .chip.open-now.on .dot { background: var(--panel); box-shadow: none; }
 .chip.kind.on { background: var(--ink); color: var(--panel); }
-.chip.tool.on em { color: inherit; opacity: 0.85; }
+.chip.tool.on em { color: inherit; }
 /* The one filled action of the sheet. */
 .directions {
   display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 52px; margin-top: var(--s2); border-radius: var(--r-pill);
@@ -353,9 +406,23 @@ a { color: var(--teal); }
 @media (orientation: landscape) and (max-height: 560px) {
   .caption { display: none; }
   .count { font-size: var(--t-title); }
-  .count::after { content: ' ' attr(data-unit); font: 600 var(--t-body)/1 var(--display); color: var(--mute); letter-spacing: 0; }
+  .count::after { content: ' ' attr(data-unit); font: 600 var(--t-small)/1 var(--display); color: var(--mute); letter-spacing: 0; }
+  /* The count and the order switch share one row, so a third row of places fits. */
+  .summary { padding-left: var(--s3); padding-right: var(--s3); flex-wrap: nowrap; }
+  .order button { padding: 0 var(--s2); font-size: var(--t-small); }
   /* The sheet covers the list it came from, so the chosen marker stays in view on the map. */
   .sheet { left: calc(var(--s2) + var(--safe-l)); width: calc(var(--panel-w) - var(--s4)); bottom: var(--s2); max-height: calc(100dvh - var(--s4)); }
+  /* The sheet's facts and its button fit in 340 px: a smaller title, the distance and the hours on one line. */
+  .sheet-head { padding-top: var(--s3); }
+  .sheet-head h2 { font-size: var(--t-lead); }
+  .disc.big { width: 40px; height: 40px; }
+  .disc.big .glyph { width: 22px; height: 22px; }
+  .dist-line b { font-size: var(--t-title); }
+  .sheet .hours { font-size: var(--t-body); }
+  .facts { margin: 0; align-items: center; }
+  .directions { min-height: var(--tap); }
+  .sheet-body { padding-bottom: var(--s3); }
+  .nownear { display: none; }
   .summary { padding-top: var(--s2); padding-bottom: 0; }
   .chips { padding-top: var(--s1); padding-bottom: var(--s2); }
   .lead-tools { padding-top: var(--s1); padding-bottom: var(--s2); }
@@ -364,10 +431,18 @@ a { color: var(--teal); }
 }
 
 /* The pick-a-spot note stays one line on a narrow phone: small type, and Back to me as an icon button. */
+/* Under 360 px the count and the order switch still share a row. */
+@media (max-width: 359px) {
+  .count { font-size: 2.1rem; }
+  .order button { padding: 0 var(--s2); font-size: var(--t-small); }
+}
+
 @media (max-width: 420px) {
   .map-note { padding: var(--s1) var(--s1) var(--s1) var(--s3); }
   .map-note p { font-size: var(--t-small); flex-basis: 8rem; }
   #btn-me { padding: 0; width: var(--tap); justify-content: center; }
+  .look-away .map-note p { flex: 1 1 5rem; }
+  #btn-look { padding: 0 var(--s3); font-size: var(--t-small); }
   #btn-me span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 

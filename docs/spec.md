@@ -47,7 +47,26 @@ The data is cut into cells of 0.01° of latitude by 0.015° of longitude, about 
 touches at most 3 by 3 cells, so the page loads at most nine small files for one position.
 
 While the page follows your location, a new fix moves the circle only when it is 15 m or more from the last centre, so
-the list does not shuffle while you stand still. A tap on the map, a search hit or "Back to me" always moves it.
+the list does not shuffle while you stand still. A search hit, "Look around here" or "Back to me" always moves it, and
+so does a tap on the map in pick-a-spot mode.
+
+## The map
+
+The map shows every place of the list. The first 40 rows (all of them when they fit) are full markers that take taps;
+the rest are small dots that take none, so a tap on a crowded map never opens a place nobody aimed at. After a jump,
+the first fix, or a change of order or filter, the map zooms to the full markers around the centre, out to the whole
+circle when they spread that far; it never re-zooms while you walk.
+
+While the page follows your location, a tap on the map only closes the open place and a drag only moves the map: the
+list stays around you, and the map shows "Look around here" (move the list to the map's centre) and "Back to me". In
+pick-a-spot mode the spot is the map's centre: a drag or a tap moves it, and opening a row never does (the map zooms
+out around the spot instead of panning).
+
+## Near here now
+
+Above the unfiltered list, up to three cards: the nearest open place to eat or drink, the nearest open shop, and the
+nearest sight or culture place with a Wikipedia article that is not closed. Each must have a name. A category, Open now
+or a kind switched on hides the cards, because the list itself is then the answer.
 
 ## Two orders
 

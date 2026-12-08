@@ -24,8 +24,29 @@ const GLYPH: Record<Category, string> = {
   basics: '<path d="M12 2.4s-7 8-7 12.6a7 7 0 0 0 14 0C19 10.4 12 2.4 12 2.4Z"/>',
 };
 
-export function categoryIcon(cat: Category, size = 22): string {
-  return `<svg class="glyph" viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${GLYPH[cat]}</svg>`;
+// The active chip is filled with the category colour; where light text on it would fall under 4.5:1, it gets ink text
+// (Food & drink) or a deeper fill (Toilets & water).
+export const CHIP_ON: Partial<Record<Category, { fill?: string; text?: string }>> = {
+  food: { text: '#14213D' },
+  basics: { fill: '#24668F' },
+};
+
+// Kinds that lead the list near the centre get their own glyph, so a cash machine, a bike dock and a memorial do not
+// all look alike. Anything else wears its category's glyph.
+const KIND_GLYPH: Record<string, string> = {
+  place_of_worship: '<path fill-rule="evenodd" d="M12 1.6 15.4 9H8.6Z M8.6 9.6h6.8V22H8.6Z M10.7 22v-3.4a1.3 1.3 0 0 1 2.6 0V22Z M2.6 13.4h5.2V22H2.6Z M16.2 13.4h5.2V22h-5.2Z"/>',
+  church: '<path fill-rule="evenodd" d="M12 1.6 15.4 9H8.6Z M8.6 9.6h6.8V22H8.6Z M10.7 22v-3.4a1.3 1.3 0 0 1 2.6 0V22Z M2.6 13.4h5.2V22H2.6Z M16.2 13.4h5.2V22h-5.2Z"/>',
+  memorial: '<path d="M10.3 3.4 12 1.4l1.7 2 1.2 13.8H9.1Z M6.8 18.2h10.4V20H6.8Z M4.8 20.6h14.4V22.6H4.8Z"/>',
+  monument: '<path d="M10.3 3.4 12 1.4l1.7 2 1.2 13.8H9.1Z M6.8 18.2h10.4V20H6.8Z M4.8 20.6h14.4V22.6H4.8Z"/>',
+  artwork: '<path d="M12 1.8a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8Z M9.2 7.6h5.6l1.1 7.6h-2.3l-.5 3.4h-2.2l-.5-3.4H8.1Z M6.4 19.4h11.2v3H6.4Z"/>',
+  toilets: '<path d="M6.6 1.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z M4.2 7.2h4.8v7.6H7.8v7H5.4v-7H4.2Z M17.4 1.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z M15.6 7.2h3.6l2.6 8.4h-2.6v6.2h-1.6v-6.2h-.4v6.2h-1.6v-6.2H13Z M11.3 2h1.4v20h-1.4Z"/>',
+  atm: '<path fill-rule="evenodd" d="M1.6 5.6h20.8v12.8H1.6Z M3.8 7.8v8.4h16.4V7.8Z M12 9.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z M5.4 11h2.2v2H5.4Z M16.4 11h2.2v2h-2.2Z"/>',
+  bicycle_rental: '<path fill-rule="evenodd" d="M5.4 11.4a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2Z M5.4 13.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z M18.6 11.4a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2Z M18.6 13.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"/><path d="M5.4 16 9.4 8.6h6.4l2.8 7.4 M9.4 8.6l3 7.4H5.4 M12.4 16l3.4-7.4 M14.6 5.4h2.6 M8 6.4h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+
+export function categoryIcon(cat: Category, size = 22, kind?: string): string {
+  const glyph = (kind && KIND_GLYPH[kind]) || GLYPH[cat];
+  return `<svg class="glyph" viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${glyph}</svg>`;
 }
 
 /** The brand: a lookout tower on a sun disc. */
