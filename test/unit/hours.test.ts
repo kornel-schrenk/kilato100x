@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { budapestLocal, easter, hoursAt, hungarianHoliday, parseHours, weekdayOf, type Local } from '../../src/core/hours.ts';
+import { budapestLocal, easter, formatMinutes, hoursAt, hungarianHoliday, parseHours, weekdayOf, type Local } from '../../src/core/hours.ts';
 
 const at = (iso: string): Local => {
   const [date, time] = iso.split(' ');
@@ -69,6 +69,39 @@ const CASES: Case[] = [
   // 33-34: 24 December: unsure whether PH applies, so a PH rule only answers when both readings agree
   ['Mo-Su 08:00-20:00; PH off', '2026-12-24 10:00', 'unclear'],
   ['Mo-Su 08:00-20:00; PH off', '2026-12-24 21:00', 'closed'],
+  // 35-36: each weekday is its own day (Tuesday here), and a rule with only times applies every day
+  ['Tu 10:00-12:00', '2026-12-08 11:00', 'open', { until: '12:00' }],
+  ['Tu 10:00-12:00', '2026-12-07 11:00', 'closed'],
+  ['10:00-18:00', '2026-12-08 12:00', 'open', { until: '18:00' }],
+  // 38-40: the words "closed" and "open", and dashes typed as en dashes
+  ['Mo-Fr 09:00-17:00; Sa closed', '2026-12-12 12:00', 'closed'],
+  ['Mo-Fr 09:00-17:00 open', '2026-12-08 10:00', 'open', { until: '17:00' }],
+  ['Mo–Fr 09:00–17:00', '2026-12-08 10:00', 'open', { until: '17:00' }],
+  // 41-45: whole months and their last day, a single first day, ranges of days with both ends inside
+  ['Dec 10:00-12:00', '2026-12-31 11:00', 'open', { until: '12:00' }],
+  ['Dec 10:00-12:00', '2026-11-30 11:00', 'closed'],
+  ['Jan 10:00-12:00', '2027-01-31 11:00', 'open', { until: '12:00' }],
+  ['Mo-Su 10:00-18:00; Jan 1 off', '2027-01-01 12:00', 'closed'],
+  ['Mo-Su 10:00-18:00; Jan 1 off', '2027-01-02 12:00', 'open', { until: '18:00' }],
+  ['Mo-Su 10:00-18:00; Dec 24-26 off', '2026-12-24 12:00', 'closed'],
+  ['Mo-Su 10:00-18:00; Dec 24-26 off', '2026-12-26 12:00', 'closed'],
+  ['Mo-Su 10:00-18:00; Dec 24-26 off', '2026-12-27 12:00', 'open', { until: '18:00' }],
+  // 49-51: a month range across the year end to its last day, two months listed, a colon after the months
+  ['Nov-Jan 10:00-16:00', '2027-01-31 12:00', 'open', { until: '16:00' }],
+  ['Dec,Jan 10:00-12:00', '2027-01-15 11:00', 'open', { until: '12:00' }],
+  ['Oct-Apr: Mo-Fr 10:00-12:00', '2026-12-08 11:00', 'open', { until: '12:00' }],
+  ['Mo-Su 08:00-20:00; Dec: PH off', '2026-12-25 12:00', 'closed'],
+  // 53-55: always open with a day off, closed for good, and a span that comes back to its start is a whole day
+  ['24/7; Dec 25 off', '2026-12-25 12:00', 'closed'],
+  ['24/7; Dec 25 off', '2026-12-24 12:00', 'open', { allDay: true }],
+  ['24/7 closed', '2026-12-08 12:00', 'closed'],
+  ['Mo-Su 10:00-10:00', '2026-12-08 15:00', 'open'],
+  // 57-61: Hungarian holidays at the edges of the list, and a 24th that is not in December
+  ['Mo-Su 10:00-18:00; PH off', '2027-01-01 12:00', 'closed'],
+  ['Mo-Su 10:00-18:00; PH off', '2026-12-26 12:00', 'closed'],
+  ['Mo-Su 10:00-18:00; PH off', '2026-12-27 12:00', 'open', { until: '18:00' }],
+  ['Mo-Su 10:00-18:00; PH off', '2027-03-24 12:00', 'open', { until: '18:00' }],
+  ['Mo-Su 10:00-18:00; PH off', '2027-08-20 12:00', 'closed'],
 ];
 
 const hhmm = (min: number | undefined) => (min == null ? undefined : `${String(Math.floor((min % 1440) / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
@@ -103,8 +136,27 @@ test('Budapest wall clock, whatever the machine time zone', () => {
 });
 
 test('parse failures are reported, never thrown', () => {
-  for (const v of ['', '   ', 'xyz', 'Mo-', '25:00-26:00', 'Mo-Fr 08:00', '"closed for renovation"', 'Feb 30 off']) {
-    const p = parseHours(v);
-    assert.equal(p.ok, false, v);
+  const bad = [
+    '', '   ', 'xyz', 'Mo-', '25:00-26:00', 'Mo-Fr 08:00', '"closed for renovation"', 'Feb 30 off',
+    // a day past the end of each month
+    'Jan 32 off', 'Mar 32 off', 'Apr 31 off', 'May 32 off', 'Jun 31 off', 'Jul 32 off', 'Aug 32 off', 'Sep 31 off', 'Oct 32 off', 'Nov 31 off', 'Dec 32 off',
+    // times that do not exist, a span with no end, times then off, an empty rule, two rules with nothing between them
+    'Mo-Su 10:00-49:00', 'Mo 10:60-12:00', 'Mo-Fr 10:00-', 'Mo 10:00-12:00 off', 'Mo-Fr 09:00-17:00;; Sa 10:00-12:00', 'Mo-Fr 09:00-12:00 Sa 10:00-12:00',
+    // a range that mixes a month with a date
+    'Dec-Jan 6 10:00-12:00', 'Dec 24-Jan 10:00-12:00',
+  ];
+  for (const v of bad) {
+    let p;
+    assert.doesNotThrow(() => { p = parseHours(v); }, v);
+    assert.equal(p!.ok, false, v);
   }
+  for (const v of ['Feb 29 off', 'Apr 30 off', 'Jan 31 off', 'Su, Dec 24 10:00-12:00']) assert.equal(parseHours(v).ok, true, v);
+});
+
+test('minutes as a clock time, folding times past midnight back into the day', () => {
+  assert.equal(formatMinutes(0), '00:00');
+  assert.equal(formatMinutes(9 * 60 + 5), '09:05');
+  assert.equal(formatMinutes(1439), '23:59');
+  assert.equal(formatMinutes(1440), '00:00');
+  assert.equal(formatMinutes(26 * 60), '02:00');
 });

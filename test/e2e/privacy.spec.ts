@@ -15,6 +15,15 @@ function patterns(v: number): RegExp[] {
   return [...out].map((s) => new RegExp(s));
 }
 
+test('the detector itself: a request that carries the position is caught, one that names only a cell is not', () => {
+  const leak = 'http://localhost/data/cells/4748_1269.json?near=47.4979,19.0540';
+  const clean = 'http://localhost/data/cells/4748_1269.json';
+  const found = (text: string) => [...patterns(DEAK.latitude), ...patterns(DEAK.longitude)].some((re) => re.test(text));
+  expect(found(leak)).toBe(true);
+  expect(found(encodeURIComponent('47,498 19,054'))).toBe(true); // a decimal comma, URL-encoded, rounded
+  expect(found(clean)).toBe(false);
+});
+
 test('a three-step walk sends the position nowhere, and talks only to this site and the tile server', async ({ page, context, net }) => {
   const positions = [DEAK, south(DEAK, 300), south(DEAK, 600)];
   await openAt(page);
