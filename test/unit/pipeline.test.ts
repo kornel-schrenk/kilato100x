@@ -362,15 +362,20 @@ test('the fetcher: one request per question, then the cache; the builder named i
 test('the fetcher asks again after busy answers, server errors, timeouts and dropped connections, and honours Retry-After', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'kilato-wiki-'));
   const stub = stubFetch([
-    reply({}, 429, { 'retry-after': '0.06' }), reply({}, 503), reply({ error: { code: 'maxlag' } }),
+    reply({}, 429, { 'retry-after': '0.06' }), reply({}, 503, { 'retry-after': 'soon' }), reply({ error: { code: 'maxlag' } }),
     reply({ error: { code: 'cirrussearch-too-busy-error' } }), reply({ error: { code: 'ratelimited' } }),
     fails('TimeoutError'), fails('TypeError'), reply({ ok: 2 }),
   ]);
   try {
-    const f = cachedFetcher(dir, { waits: QUICK(7) });
-    const started = Date.now();
+    const waits: string[] = [];
+    const f = cachedFetcher(dir, { waits: QUICK(7), log: (s) => waits.push(s) });
     assert.deepEqual(await f(URL1), { ok: 2 });
-    assert.ok(Date.now() - started >= 55, `waited ${Date.now() - started} ms; Retry-After asked for 60`);
+    // Retry-After in seconds is honoured when it is longer than the planned wait; one that is not a number is ignored.
+    assert.deepEqual(waits, [
+      'waiting 0.06 s after HTTP 429', 'waiting 0.001 s after HTTP 503', 'waiting 0.001 s after maxlag',
+      'waiting 0.001 s after cirrussearch-too-busy-error', 'waiting 0.001 s after ratelimited', 'waiting 0.001 s after TimeoutError',
+      'waiting 0.001 s after TypeError',
+    ]);
     assert.equal(stub.calls.length, 8);
     assert.deepEqual(f.stats, { hits: 0, fetched: 1 });
   } finally {

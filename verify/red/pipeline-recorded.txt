@@ -1,0 +1,46 @@
+# made by 100x verify mutate
+# command: node --test test/unit/pipeline.test.ts
+# defect: pipeline/enrich.ts:17 compare: < becomes <=
+# exit: 1
+# digest: a7aa4738b92a0104
+FAIL  pipeline-recorded. a planted defect made the check fail at pipeline/enrich.ts:17: compare: < becomes <= (exit 1)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+file://<project>/pipeline/enrich.ts:17
+  const box = { south: minLat, west: minLon, north: maxLat, east: maxLon };
+  const inside = <=T extends { lat: number; lon: number }>(list: T[]) => list.filter((a) => inPolygons(a, boundary));
+                                                          ^^^^^^^^^^^
+  const hu = inside(await geosearchBox(fetchJson, 'hu', box, log));
+
+SyntaxError [ERR_INVALID_TYPESCRIPT_SYNTAX]: An arrow function is not allowed here
+    at parseTypeScript (node:internal/modules/typescript:72:36)
+    at processTypeScriptCode (node:internal/modules/typescript:146:42)
+    at stripTypeScriptModuleTypes (node:internal/modules/typescript:215:22)
+    at ModuleLoader.<anonymous> (node:internal/modules/esm/translators:680:29)
+    at #translate (node:internal/modules/esm/loader:438:20)
+    at afterLoad (node:internal/modules/esm/loader:506:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:511:12)
+    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:564:36)
+    at afterResolve (node:internal/modules/esm/loader:611:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:617:12) {
+  code: 'ERR_INVALID_TYPESCRIPT_SYNTAX'
+}
+
+Node.js v24.22.3
+✖ test/unit/pipeline.test.ts (822.779092ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 864.839
+
+✖ failing tests:
+
+test at test/unit/pipeline.test.ts:1:1
+✖ test/unit/pipeline.test.ts (822.779092ms)
+  'test failed'

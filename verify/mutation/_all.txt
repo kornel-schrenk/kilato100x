@@ -1,0 +1,337 @@
+mutate --all
+11 of 21 properties measured in 6 runs. Properties with the same command, the same covered code and the same level are one run.
+10 waived properties have no code to measure.
+
+From the weakest check to the strongest.
+                                       score  killed  survived  planted  properties
+26.5% (25.5% without 2 that ran out of time)      53       147      200  nearby-state, nearby-pre and 4 more
+  78% (77.5% without 1 that ran out of time)     156        44      200  pipeline-recorded
+  84% (81.5% without 5 that ran out of time)     168        32      200  hours-table
+                                       91.7%     121        11      132  names-links
+  94% (91.7% without 2 that ran out of time)      79         5       84  geo-cells
+                                       96.5%     193         7      200  categories-scores
+
+run 1 of 6. 6 properties: nearby-state, nearby-pre, nearby-post, nearby-list, nearby-order, nearby-live
+$ node verify/nearby-check.mjs
+mutate nearby-state
+files src/core/geo.ts, src/core/hours.ts, src/core/listing.ts, src/core/nearby.ts
+planted 200 of 1342 possible edits (sampled, seed 1, at most 200).
+killed    53 (2 by a timeout). The check failed on a planted defect.
+survived  147. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     53 of 200 caught of the defects that ran, 26.5%. Without the 2 that only ran out of time: 51 of 200, 25.5%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/geo.ts:86  number: 10 becomes 11
+  src/core/geo.ts:86  arithmetic: / becomes *
+  src/core/geo.ts:86  arithmetic: * becomes /
+  src/core/hours.ts:18  word: 'closed' becomes 'month'
+  src/core/hours.ts:33  number: 5 becomes 6
+  src/core/hours.ts:33  number: 5 becomes 6
+  src/core/hours.ts:34  number: 1 becomes 0
+  src/core/hours.ts:34  number: 12 becomes 13
+  src/core/hours.ts:35  number: 29 becomes 30
+  src/core/hours.ts:35  number: 31 becomes 32
+  src/core/hours.ts:38  word: 'time' becomes 'num'
+  src/core/hours.ts:39  word: 'wd' becomes 'month'
+  src/core/hours.ts:40  word: 'month' becomes 'closed'
+  src/core/hours.ts:41  word: 'num' becomes 'time'
+  src/core/hours.ts:41  word: 'num' becomes 'month'
+  src/core/hours.ts:44  word: 'off' becomes 'unclear'
+  src/core/hours.ts:45  word: 'p' becomes 'unclear'
+  src/core/hours.ts:45  word: '-' becomes 'wd'
+  src/core/hours.ts:46  word: 'bad' becomes 'wd'
+  src/core/hours.ts:51  word: '-' becomes 'closed'
+  src/core/hours.ts:55  word: 'comment' becomes 'unclear'
+  src/core/hours.ts:57  word: '247' becomes 'open'
+  src/core/hours.ts:57  word: '247' becomes 'wd'
+  src/core/hours.ts:62  number: 48 becomes 49
+  src/core/hours.ts:68  word: 'num' becomes 'unclear'
+  src/core/hours.ts:73  condition: w in WEEKDAYS && (w.length === 2 || w.length === 3) becomes true
+  src/core/hours.ts:73  compare: === becomes !==
+  src/core/hours.ts:75  word: 'ph' becomes 'time'
+  src/core/hours.ts:75  word: 'ph' becomes 'open'
+  src/core/hours.ts:75  word: 'ph' becomes 'closed'
+  src/core/hours.ts:76  word: 'off' becomes 'closed'
+  src/core/hours.ts:76  word: 'closed' becomes 'open'
+  src/core/hours.ts:76  word: 'mod' becomes 'month'
+  src/core/hours.ts:77  condition: w === 'open' becomes true
+  src/core/hours.ts:77  word: 'mod' becomes 'wd'
+  src/core/hours.ts:81  operand: delete || c === ';'
+  src/core/hours.ts:81  compare: === becomes !==
+  src/core/hours.ts:91  word: 'empty' becomes 'month'
+  src/core/hours.ts:93  word: 'string' becomes 'open'
+  src/core/hours.ts:93  word: 'string' becomes 'wd'
+  src/core/hours.ts:103  compare: < becomes <=
+  src/core/hours.ts:103  compare: > becomes >=
+  src/core/hours.ts:112  word: 'num' becomes 'unclear'
+  src/core/hours.ts:112  word: 'num' becomes 'month'
+  src/core/hours.ts:113  condition: !isP(peek(), '-') becomes true
+  src/core/hours.ts:113  word: '-' becomes 'unclear'
+  src/core/hours.ts:113  word: '-' becomes 'month'
+  src/core/hours.ts:116  condition: next?.t === 'month' becomes true
+  src/core/hours.ts:116  condition: next?.t === 'month' becomes false
+  src/core/hours.ts:116  compare: === becomes !==
+  src/core/hours.ts:116  word: 'month' becomes 'open'
+  src/core/hours.ts:116  word: 'month' becomes 'num'
+  src/core/hours.ts:119  word: 'num' becomes 'closed'
+  src/core/hours.ts:124  condition: fd becomes true
+  src/core/hours.ts:125  number: 1 becomes 0
+  src/core/hours.ts:127  word: 'num' becomes 'unclear'
+  src/core/hours.ts:132  word: 'month' becomes 'closed'
+  src/core/hours.ts:132  word: 'month' becomes 'unclear'
+  src/core/hours.ts:134  number: 1 becomes 0
+  src/core/hours.ts:134  word: 'month' becomes 'num'
+  src/core/hours.ts:145  condition: tok?.t === 'wd' becomes true
+  src/core/hours.ts:149  operand: delete isP(peek(), '-') &&
+  src/core/hours.ts:152  number: 7 becomes 8
+  src/core/hours.ts:155  compare: === becomes !==
+  src/core/hours.ts:155  compare: === becomes !==
+  src/core/hours.ts:158  boolean: false becomes true
+  src/core/hours.ts:175  number: 1440 becomes 1441
+  src/core/hours.ts:177  logic: && becomes ||
+  src/core/hours.ts:177  number: 1 becomes 0
+  src/core/hours.ts:177  compare: === becomes !==
+  src/core/hours.ts:177  word: 'time' becomes 'wd'
+  src/core/hours.ts:196  boolean: true becomes false
+  src/core/hours.ts:200  word: 'wd' becomes 'closed'
+  src/core/hours.ts:200  word: 'wd' becomes 'unclear'
+  src/core/hours.ts:200  word: 'wd' becomes 'time'
+  src/core/hours.ts:200  word: 'time' becomes 'open'
+  src/core/hours.ts:203  logic: && becomes ||
+  src/core/hours.ts:203  word: 'time' becomes 'num'
+  src/core/hours.ts:206  word: 'mod' becomes 'closed'
+  src/core/hours.ts:209  compare: === becomes !==
+  src/core/hours.ts:209  word: 'off' becomes 'open'
+  src/core/hours.ts:209  word: 'off' becomes 'month'
+  src/core/hours.ts:217  number: 1440 becomes 1441
+  src/core/hours.ts:222  condition: isP(peek(), ';') becomes false
+  src/core/hours.ts:225  compare: >= becomes >
+  src/core/hours.ts:232  condition: e instanceof Fail becomes true
+  src/core/hours.ts:247  arithmetic: + becomes -
+  src/core/hours.ts:247  number: 6 becomes 7
+  src/core/hours.ts:253  arithmetic: / becomes *
+  src/core/hours.ts:253  arithmetic: + becomes -
+  src/core/hours.ts:254  arithmetic: + becomes -
+  src/core/hours.ts:254  arithmetic: * becomes /
+  src/core/hours.ts:254  arithmetic: + becomes -
+  src/core/hours.ts:254  number: 22 becomes 23
+  src/core/hours.ts:254  number: 451 becomes 452
+  src/core/hours.ts:255  arithmetic: * becomes /
+  src/core/hours.ts:255  number: 114 becomes 115
+  src/core/hours.ts:256  arithmetic: + becomes -
+  src/core/hours.ts:256  arithmetic: % becomes *
+  src/core/hours.ts:256  number: 31 becomes 32
+  src/core/hours.ts:266  number: 1 becomes 0
+  src/core/hours.ts:267  condition: fixed.some(([fm, fd]) => fm === m && fd === d) becomes true
+  src/core/hours.ts:268  condition: m === 12 && d === 24 becomes true
+  src/core/hours.ts:268  operand: delete m === 12 &&
+  src/core/hours.ts:280  arithmetic: + becomes -
+  src/core/hours.ts:281  arithmetic: * becomes /
+  src/core/hours.ts:287  condition: rule.months && !rule.months.some((r) => inDateRange(day.m, day.d, r)) becomes false
+  src/core/hours.ts:287  operand: delete && !rule.months.some((r) => inDateRange(day.m, day.d, r))
+  src/core/hours.ts:287  boolean: false becomes true
+  src/core/hours.ts:288  boolean: true becomes false
+  src/core/hours.ts:296  word: 'spans' becomes 'time'
+  src/core/hours.ts:296  word: 'spans' becomes 'wd'
+  src/core/hours.ts:299  condition: !applies(rule, day, holiday) becomes false
+  src/core/hours.ts:300  condition: !rule.additional || rule.closed becomes false
+  src/core/hours.ts:300  operand: delete !rule.additional ||
+  src/core/hours.ts:313  word: 'unsure' becomes 'unclear'
+  src/core/hours.ts:313  word: 'unsure' becomes 'time'
+  src/core/hours.ts:319  condition: answers.every((a) => a.state === first.state && a.until === first.until && a.opensAt ===... becomes false
+  src/core/hours.ts:319  compare: === becomes !==
+  src/core/hours.ts:321  word: 'unclear' becomes 'closed'
+  src/core/hours.ts:321  word: 'unclear' becomes 'time'
+  src/core/hours.ts:336  compare: > becomes >=
+  src/core/hours.ts:337  number: 0 becomes 1
+  src/core/hours.ts:337  number: 1440 becomes 1441
+  src/core/hours.ts:348  compare: >= becomes >
+  src/core/hours.ts:351  condition: start === 0 && until >= 1440 becomes false
+  src/core/hours.ts:351  operand: delete start === 0 &&
+  src/core/hours.ts:351  number: 0 becomes 1
+  src/core/hours.ts:351  compare: >= becomes >
+  src/core/hours.ts:351  word: 'open' becomes 'closed'
+  src/core/hours.ts:354  arithmetic: - becomes +
+  src/core/hours.ts:360  word: 'en-GB' becomes 'closed'
+  src/core/hours.ts:360  word: 'en-GB' becomes 'time'
+  src/core/hours.ts:360  word: 'en-GB' becomes 'month'
+  src/core/hours.ts:361  word: 'numeric' becomes 'open'
+  src/core/hours.ts:361  word: 'numeric' becomes 'month'
+  src/core/hours.ts:361  word: 'numeric' becomes 'time'
+  src/core/hours.ts:361  word: 'numeric' becomes 'open'
+  src/core/hours.ts:364  word: 'year' becomes 'closed'
+  src/core/hours.ts:364  word: 'month' becomes 'closed'
+  src/core/hours.ts:364  word: 'month' becomes 'num'
+  src/core/hours.ts:365  word: 'minute' becomes 'wd'
+  src/core/hours.ts:370  arithmetic: % becomes *
+  src/core/hours.ts:370  number: 1440 becomes 1441
+  src/core/nearby.ts:25  word: 'relevant' becomes 'none'
+  src/core/nearby.ts:34  number: 0.4 becomes 1.4
+  src/core/nearby.ts:34  number: 0.35 becomes 1.35
+
+run 2 of 6. 1 property: hours-table
+$ node --test test/unit/hours.test.ts
+mutate hours-table
+files src/core/hours.ts
+planted 200 of 1104 possible edits (sampled, seed 1, at most 200).
+killed    168 (5 by a timeout). The check failed on a planted defect.
+survived  32. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     168 of 200 caught of the defects that ran, 84%. Without the 5 that only ran out of time: 163 of 200, 81.5%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/hours.ts:18  word: 'closed' becomes 'wd'
+  src/core/hours.ts:31  boolean: true becomes false
+  src/core/hours.ts:38  word: 'time' becomes 'month'
+  src/core/hours.ts:40  word: 'month' becomes 'open'
+  src/core/hours.ts:40  word: 'month' becomes 'time'
+  src/core/hours.ts:40  word: 'month' becomes 'wd'
+  src/core/hours.ts:41  word: 'num' becomes 'open'
+  src/core/hours.ts:41  word: 'num' becomes 'closed'
+  src/core/hours.ts:42  word: 'ph' becomes 'unclear'
+  src/core/hours.ts:43  word: '247' becomes 'month'
+  src/core/hours.ts:44  word: 'mod' becomes 'wd'
+  src/core/hours.ts:44  word: 'open' becomes 'closed'
+  src/core/hours.ts:44  word: 'open' becomes 'time'
+  src/core/hours.ts:45  word: 'p' becomes 'month'
+  src/core/hours.ts:45  word: '-' becomes 'closed'
+  src/core/hours.ts:45  word: '-' becomes 'wd'
+  src/core/hours.ts:45  word: '-' becomes 'month'
+  src/core/hours.ts:55  condition: c === '"' becomes false
+  src/core/hours.ts:62  operand: delete || h > 48
+  src/core/hours.ts:77  word: 'open' becomes 'closed'
+  src/core/hours.ts:77  word: 'open' becomes 'unclear'
+  src/core/hours.ts:93  word: 'string' becomes 'open'
+  src/core/hours.ts:125  number: 1 becomes 0
+  src/core/hours.ts:127  operand: delete next?.t === 'num' &&
+  src/core/hours.ts:203  logic: && becomes ||
+  src/core/hours.ts:253  number: 25 becomes 26
+  src/core/hours.ts:265  word: 'unsure' becomes 'open'
+  src/core/hours.ts:265  word: 'unsure' becomes 'month'
+  src/core/hours.ts:296  word: 'spans' becomes 'open'
+  src/core/hours.ts:297  number: 1 becomes 0
+  src/core/hours.ts:313  word: 'unsure' becomes 'open'
+  src/core/hours.ts:313  word: 'unsure' becomes 'closed'
+
+run 3 of 6. 1 property: names-links
+$ node --test test/unit/text.test.ts
+mutate names-links
+files src/core/text.ts
+planted 132 edits, every one this command can make here.
+killed    121. The check failed on a planted defect.
+survived  11. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     121 of 132 caught of the defects that ran, 91.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/text.ts:5  word: 'hu' becomes 'en'
+  src/core/text.ts:5  word: 'hu' becomes 'nb'
+  src/core/text.ts:5  word: 'hu' becomes 'nn'
+  src/core/text.ts:5  word: 'hu' becomes 'no'
+  src/core/text.ts:5  word: 'hu' becomes 'NFD'
+  src/core/text.ts:5  word: 'en' becomes 'hu'
+  src/core/text.ts:5  word: 'en' becomes 'nb'
+  src/core/text.ts:5  word: 'en' becomes 'nn'
+  src/core/text.ts:5  word: 'en' becomes 'no'
+  src/core/text.ts:5  word: 'en' becomes 'NFD'
+  src/core/text.ts:59  condition: first becomes true
+
+run 4 of 6. 1 property: categories-scores
+$ node --test test/unit/nearby.test.ts
+mutate categories-scores
+files src/core/categories.ts, src/core/nearby.ts
+planted 200 of 1235 possible edits (sampled, seed 1, at most 200).
+killed    193. The check failed on a planted defect.
+survived  7. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     193 of 200 caught of the defects that ran, 96.5%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/categories.ts:37  operand: delete tourism &&
+  src/core/categories.ts:51  operand: delete leisure &&
+  src/core/categories.ts:59  operand: delete amenity &&
+  src/core/nearby.ts:25  word: 'nearest' becomes 'relevant'
+  src/core/nearby.ts:38  word: 'none' becomes 'nearest'
+  src/core/nearby.ts:57  number: 0 becomes 1
+  src/core/nearby.ts:75  logic: && becomes ||
+
+run 5 of 6. 1 property: geo-cells
+$ node --test test/unit/geo.test.ts
+mutate geo-cells
+files src/core/geo.ts
+planted 84 edits, every one this command can make here.
+killed    79 (2 by a timeout). The check failed on a planted defect.
+survived  5. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     79 of 84 caught of the defects that ran, 94%. Without the 2 that only ran out of time: 77 of 84, 91.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/geo.ts:6  number: 6371008.8 becomes 6371009.8
+  src/core/geo.ts:64  number: 0 becomes 1
+  src/core/geo.ts:67  compare: > becomes >=
+  src/core/geo.ts:67  compare: > becomes >=
+  src/core/geo.ts:67  compare: < becomes <=
+
+run 6 of 6. 1 property: pipeline-recorded
+$ node --test test/unit/pipeline.test.ts
+mutate pipeline-recorded
+files pipeline/enrich.ts, pipeline/merge.ts, pipeline/osm.ts, pipeline/wikipedia.ts, pipeline/write.ts, src/core/data.ts
+planted 200 of 869 possible edits (sampled, seed 1, at most 200).
+killed    156 (1 by a timeout). The check failed on a planted defect.
+survived  44. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     156 of 200 caught of the defects that ran, 78%. Without the 1 that only ran out of time: 155 of 200, 77.5%.
+
+survivors. Each is a defect the check did not notice.
+  pipeline/merge.ts:105  operand: delete p.wikidata &&
+  pipeline/merge.ts:107  logic: || becomes &&
+  pipeline/wikipedia.ts:14  logic: || becomes &&
+  pipeline/wikipedia.ts:32  number: 0 becomes 1
+  pipeline/wikipedia.ts:47  word: 'Api-User-Agent' becomes 'User-Agent'
+  pipeline/wikipedia.ts:47  word: 'Api-User-Agent' becomes 'maxlag'
+  pipeline/wikipedia.ts:48  operand: delete res.status === 429 ||
+  pipeline/wikipedia.ts:48  operand: delete || res.status >= 500
+  pipeline/wikipedia.ts:48  compare: === becomes !==
+  pipeline/wikipedia.ts:51  condition: ra > 0 becomes true
+  pipeline/wikipedia.ts:51  condition: ra > 0 becomes false
+  pipeline/wikipedia.ts:54  condition: !res.ok becomes false
+  pipeline/wikipedia.ts:54  throw: throw new Error(`HTTP ${res.status} for ${url}`); becomes return url;
+  pipeline/wikipedia.ts:57  operand: delete code === 'maxlag' ||
+  pipeline/wikipedia.ts:57  operand: delete || code === 'ratelimited'
+  pipeline/wikipedia.ts:57  compare: === becomes !==
+  pipeline/wikipedia.ts:57  word: 'maxlag' becomes 'sha1'
+  pipeline/wikipedia.ts:57  word: 'maxlag' becomes 'User-Agent'
+  pipeline/wikipedia.ts:57  word: 'cirrussearch-too-busy-error' becomes 'hex'
+  pipeline/wikipedia.ts:57  word: 'cirrussearch-too-busy-error' becomes 'User-Agent'
+  pipeline/wikipedia.ts:57  logic: || becomes &&
+  pipeline/wikipedia.ts:57  word: 'ratelimited' becomes 'Api-User-Agent'
+  pipeline/wikipedia.ts:57  word: 'ratelimited' becomes 'retry-after'
+  pipeline/wikipedia.ts:58  throw: delete throw new Error(`API error ${code}: ${json.error.info}`);
+  pipeline/wikipedia.ts:65  word: 'TimeoutError' becomes 'hex'
+  pipeline/wikipedia.ts:65  word: 'TimeoutError' becomes 'User-Agent'
+  pipeline/wikipedia.ts:65  word: 'TimeoutError' becomes 'Api-User-Agent'
+  pipeline/wikipedia.ts:65  word: 'TypeError' becomes 'Api-User-Agent'
+  pipeline/wikipedia.ts:66  condition: !retryable || attempt === BACKOFF_MS.length becomes true
+  pipeline/wikipedia.ts:66  operand: delete || attempt === BACKOFF_MS.length
+  pipeline/wikipedia.ts:67  number: 0 becomes 1
+  pipeline/wikipedia.ts:93  number: 0.1 becomes 1.1
+  pipeline/wikipedia.ts:97  number: 0 becomes 1
+  pipeline/wikipedia.ts:133  compare: < becomes <=
+  pipeline/wikipedia.ts:141  condition: p.pageprops?.wikibase_item becomes true
+  pipeline/wikipedia.ts:155  compare: < becomes <=
+  pipeline/wikipedia.ts:163  word: 'test2' becomes 'sha1'
+  pipeline/wikipedia.ts:174  number: 50 becomes 51
+  pipeline/wikipedia.ts:175  number: 50 becomes 51
+  pipeline/wikipedia.ts:179  compare: < becomes <=
+  pipeline/wikipedia.ts:189  compare: < becomes <=
+  pipeline/write.ts:40  number: 0 becomes 1
+  pipeline/write.ts:51  number: 0 becomes 1
+  pipeline/write.ts:51  number: 0 becomes 1
+
+next. Read the survivors, the weakest check first. For each one that is a gap in the check, add a case that fails with that defect in, then run this again. --min <percent> makes a score under it exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.

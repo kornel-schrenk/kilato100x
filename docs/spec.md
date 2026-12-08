@@ -41,6 +41,9 @@ shows distances rounded to 10 m, says "here" under 5 m, and never shows 0 m.
 The data is cut into cells of 0.01° of latitude by 0.015° of longitude, about 1.1 by 1.1 km in Budapest. A 1 km circle
 touches at most 3 by 3 cells, so the page loads at most nine small files for one position.
 
+While the page follows your location, a new fix moves the circle only when it is 15 m or more from the last centre, so
+the list does not shuffle while you stand still. A tap on the map, a search hit or "Back to me" always moves it.
+
 ## Two orders
 
 **Nearest** (the default): by distance, then by id, so equal distances keep a stable order.

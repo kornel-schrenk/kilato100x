@@ -16,3 +16,85 @@ ts	id	event	commit	hash	note	result
 2026-12-08T11:13:01Z	geo-cells	run	182d0eb	aa279e5450cd1d13	exit 0, 1.5 s	holds
 2026-12-08T11:13:04Z	pipeline-recorded	run	182d0eb	0948c1bdc6dc23cf	exit 0, 2.9 s	holds
 2026-12-08T11:17:32Z	hours-table	mutate	182d0eb	f311dfc7ec06d948	killed 121 (4 by a timeout), survived 79, invalid 0. 200 planted of 1104 possible, seed 1. Report in verify/mutation/hours-table.txt	killed 121 of 200
+2026-12-08T11:42:05Z	nearby-state	run	9994c62	ef229236726ad82f	exit 0, 19.3 s	holds
+2026-12-08T11:42:31Z	hours-table	mutate	9994c62	f311dfc7ec06d948	killed 166 (5 by a timeout), survived 34, invalid 0. 200 planted of 1104 possible, seed 1. Report in verify/mutation/hours-table.txt	killed 166 of 200
+2026-12-08T11:42:31Z	nearby-pre	run	9994c62	ef229236726ad82f	exit 0, 17.4 s	holds
+2026-12-08T11:42:48Z	nearby-post	run	9994c62	ef229236726ad82f	exit 0, 17.2 s	holds
+2026-12-08T11:43:06Z	nearby-list	run	9994c62	ef229236726ad82f	exit 0, 17.4 s	holds
+2026-12-08T11:43:24Z	nearby-order	run	9994c62	ef229236726ad82f	exit 0, 16.9 s	holds
+2026-12-08T11:43:42Z	nearby-live	run	9994c62	ef229236726ad82f	exit 0, 17.1 s	holds
+2026-12-08T11:45:21Z	nearby-state	amend	1087842	015143000a8ce213	was {"property":"The list state is a center or none, an outside flag that is false with no center, known categories once each in chip order, the order nearest or relevant, a real Budapest time, and loaded cell keys sorted once each","covers":"src/core/listing.ts","command":"node verify/nearby-check.mjs","level":"exhaustive"} evidence: covers was recorded with only its first path; the model runs listing.ts, nearby.ts, geo.ts and hours.ts	unchecked
+2026-12-08T11:45:30Z	nearby-pre	amend	1087842	015143000a8ce213	was {"property":"A location fix under 15 m from the center leaves the state as it was; a position that is not finite or out of range, an unknown category or order, a time that does not exist and a cell key that is not y_x are refused with an error","covers":"src/core/listing.ts","command":"node verify/nearby-check.mjs","level":"exhaustive"} evidence: covers was recorded with only its first path; the model runs listing.ts, nearby.ts, geo.ts and hours.ts	unchecked
+2026-12-08T11:45:31Z	nearby-post	amend	1087842	015143000a8ce213	was {"property":"Each step changes only its own field: the center to the fix with outside saying whether it is outside the city, exactly one category switched (All clears them), the order chosen, the clock set, one cell key added","covers":"src/core/listing.ts","command":"node verify/nearby-check.mjs","level":"exhaustive"} evidence: covers was recorded with only its first path; the model runs listing.ts, nearby.ts, geo.ts and hours.ts	unchecked
+2026-12-08T11:45:31Z	nearby-list	amend	1087842	015143000a8ce213	was {"property":"The list holds exactly the loaded places within 1000 m of an inside center in an active category, none farther than 1000 m, with haversine distances, scores from 0 to 1 that match the weights in docs/spec.md, and open or closed only where the hours give it at that Budapest minute","covers":"src/core/listing.ts","command":"node verify/nearby-check.mjs","level":"exhaustive"} evidence: covers was recorded with only its first path; the model runs listing.ts, nearby.ts, geo.ts and hours.ts	unchecked
+2026-12-08T11:45:32Z	nearby-order	amend	1087842	015143000a8ce213	was {"property":"Nearest order never lists a farther place before a nearer one (ties by id); most relevant never lists a lower spec score before a higher one (ties by distance, then id)","covers":"src/core/listing.ts","command":"node verify/nearby-check.mjs","level":"exhaustive"} evidence: covers was recorded with only its first path; the model runs listing.ts, nearby.ts, geo.ts and hours.ts	unchecked
+2026-12-08T11:45:32Z	nearby-live	amend	1087842	015143000a8ce213	was {"property":"After the center moves inside the city the list reaches every place once its cells load, and a place that opens at 07:30 shows open once the clock reaches it, under strong fairness","covers":"src/core/listing.ts","command":"node verify/nearby-check.mjs","level":"exhaustive"} evidence: covers was recorded with only its first path; the model runs listing.ts, nearby.ts, geo.ts and hours.ts	unchecked
+2026-12-08T11:45:33Z	categories-scores	amend	1087842	7178d252a8ca7f02	was {"property":"Tags sort into the right category with the ordered rules and the hidden kinds stay out; the score of the three hand-worked examples in docs/spec.md is exact","covers":"src/core/categories.ts","command":"node --test test/unit/nearby.test.ts","level":"sampled"} evidence: covers was recorded with only its first path	unchecked
+2026-12-08T11:45:33Z	pipeline-recorded	amend	1087842	05c1153685e21566	was {"property":"On the recorded OSM and Wikipedia answers the pipeline makes 854 places with the recorded match counts, the basilica keeps its Hungarian article, every place lands in the cell of its rounded coordinates, and the Wikipedia step gives up at its deadline","covers":"pipeline/enrich.ts","command":"node --test test/unit/pipeline.test.ts","level":"sampled"} evidence: covers was recorded with only its first path	unchecked
+2026-12-08T11:45:42Z	nearby-state	run	1087842	015143000a8ce213	exit 0, 17.3 s	holds
+2026-12-08T11:46:00Z	nearby-pre	run	1087842	015143000a8ce213	exit 0, 17.1 s	holds
+2026-12-08T11:46:17Z	nearby-post	run	1087842	015143000a8ce213	exit 0, 17 s	holds
+2026-12-08T11:46:35Z	nearby-list	run	1087842	015143000a8ce213	exit 0, 17.3 s	holds
+2026-12-08T11:46:53Z	nearby-order	run	1087842	015143000a8ce213	exit 0, 17.1 s	holds
+2026-12-08T11:47:11Z	nearby-live	run	1087842	015143000a8ce213	exit 0, 17.1 s	holds
+2026-12-08T11:47:28Z	categories-scores	run	1087842	7178d252a8ca7f02	exit 0, 0.7 s	holds
+2026-12-08T11:47:29Z	pipeline-recorded	run	1087842	05c1153685e21566	exit 0, 1 s	holds
+2026-12-08T11:47:51Z	waived-src-main-ts	waive	1087842		Screen glue: DOM, Leaflet drawing, events and fetch. Its list rules are in src/core/listing.ts, covered by the nearby rows; the screens are checked by the 21 browser tests and 100x shots	waived
+2026-12-08T11:47:52Z	waived-src-i18n-ts	waive	1087842		UI copy in Hungarian and English; the only logic is a plural choice, checked by test/e2e/language.spec.ts	waived
+2026-12-08T11:47:52Z	waived-src-icons-ts	waive	1087842		SVG art and category colours, no logic	waived
+2026-12-08T11:47:53Z	waived-src-features-api-ts	waive	1087842		Type declarations and the one-line list of optional features, no logic	waived
+2026-12-08T11:47:53Z	waived-src-features-index-ts	waive	1087842		Type declarations and the one-line list of optional features, no logic	waived
+2026-12-08T11:47:54Z	waived-src-features-open-now-ts	waive	1087842		Small optional filters and a link builder behind the feature seam, checked end to end by test/e2e/features.spec.ts; the open state they filter on comes from hours.ts, covered by hours-table and nearby-list	waived
+2026-12-08T11:47:54Z	waived-src-features-kinds-ts	waive	1087842		Small optional filters and a link builder behind the feature seam, checked end to end by test/e2e/features.spec.ts; the open state they filter on comes from hours.ts, covered by hours-table and nearby-list	waived
+2026-12-08T11:47:54Z	waived-src-features-directions-ts	waive	1087842		Small optional filters and a link builder behind the feature seam, checked end to end by test/e2e/features.spec.ts; the open state they filter on comes from hours.ts, covered by hours-table and nearby-list	waived
+2026-12-08T11:47:55Z	waived-pipeline-build-data-ts	waive	1087842		Command-line glue that reads files and calls enrich and write, whose steps pipeline-recorded covers	waived
+2026-12-08T11:47:56Z	waived-pipeline-extract-py	waive	1087842		Python extractor run on the Geofabrik file; its output on the recorded extract feeds pipeline-recorded, docs/real-data.md compares its counts with the planning answers, and the mutation tool reads only JavaScript and TypeScript	waived
+2026-12-08T12:09:09Z	nearby-state	mutate	b2fe40d	015143000a8ce213	killed 49 (2 by a timeout), survived 151, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-state.txt	killed 49 of 200
+2026-12-08T12:09:09Z	nearby-pre	mutate	b2fe40d	015143000a8ce213	killed 49 (2 by a timeout), survived 151, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-pre.txt	killed 49 of 200
+2026-12-08T12:09:09Z	nearby-post	mutate	b2fe40d	015143000a8ce213	killed 49 (2 by a timeout), survived 151, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-post.txt	killed 49 of 200
+2026-12-08T12:09:09Z	nearby-list	mutate	b2fe40d	015143000a8ce213	killed 49 (2 by a timeout), survived 151, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-list.txt	killed 49 of 200
+2026-12-08T12:09:09Z	nearby-order	mutate	b2fe40d	015143000a8ce213	killed 49 (2 by a timeout), survived 151, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-order.txt	killed 49 of 200
+2026-12-08T12:09:09Z	nearby-live	mutate	b2fe40d	015143000a8ce213	killed 49 (2 by a timeout), survived 151, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-live.txt	killed 49 of 200
+2026-12-08T12:10:58Z	hours-table	mutate	b2fe40d	f311dfc7ec06d948	killed 168 (5 by a timeout), survived 32, invalid 0. 200 planted of 1104 possible, seed 1. Report in verify/mutation/hours-table.txt	killed 168 of 200
+2026-12-08T12:11:34Z	names-links	mutate	b2fe40d	515c00c816f3d58a	killed 112, survived 20, invalid 0. 132 planted. Report in verify/mutation/names-links.txt	killed 112 of 132
+2026-12-08T12:12:40Z	categories-scores	mutate	b2fe40d	7178d252a8ca7f02	killed 35, survived 165, invalid 0. 200 planted of 1235 possible, seed 1. Report in verify/mutation/categories-scores.txt	killed 35 of 200
+2026-12-08T12:13:10Z	geo-cells	mutate	b2fe40d	aa279e5450cd1d13	killed 70 (2 by a timeout), survived 14, invalid 0. 84 planted. Report in verify/mutation/geo-cells.txt	killed 70 of 84
+2026-12-08T12:14:44Z	pipeline-recorded	mutate	b2fe40d	05c1153685e21566	killed 72, survived 128, invalid 0. 200 planted of 869 possible, seed 1. Report in verify/mutation/pipeline-recorded.txt	killed 72 of 200
+2026-12-08T12:18:41Z	geo-cells	mutate	b2fe40d	aa279e5450cd1d13	killed 79 (2 by a timeout), survived 5, invalid 0. 84 planted. Report in verify/mutation/geo-cells.txt	killed 79 of 84
+2026-12-08T12:20:01Z	categories-scores	mutate	b2fe40d	7178d252a8ca7f02	killed 193, survived 7, invalid 0. 200 planted of 1235 possible, seed 1. Report in verify/mutation/categories-scores.txt	killed 193 of 200
+2026-12-08T12:44:26Z	nearby-list	mutate	b2fe40d	015143000a8ce213	killed 145 (1 by a timeout), survived 55, invalid 0. 200 planted of 238 possible, seed 1. Report in verify/mutation/nearby-list.txt	killed 145 of 200
+2026-12-08T12:48:01Z	nearby-state	run	b2fe40d	015143000a8ce213	exit 0, 21.5 s	holds
+2026-12-08T12:48:23Z	nearby-pre	run	b2fe40d	015143000a8ce213	exit 0, 21.5 s	holds
+2026-12-08T12:48:45Z	nearby-post	run	b2fe40d	015143000a8ce213	exit 0, 21.8 s	holds
+2026-12-08T12:49:08Z	nearby-list	run	b2fe40d	015143000a8ce213	exit 0, 21.9 s	holds
+2026-12-08T12:49:30Z	nearby-order	run	b2fe40d	015143000a8ce213	exit 0, 21.7 s	holds
+2026-12-08T12:49:52Z	nearby-live	run	b2fe40d	015143000a8ce213	exit 0, 21.5 s	holds
+2026-12-08T12:50:15Z	categories-scores	run	b2fe40d	7178d252a8ca7f02	exit 0, 0.7 s	holds
+2026-12-08T12:50:16Z	pipeline-recorded	run	b2fe40d	bd541d727fba0ea9	exit 0, 1.1 s	holds
+2026-12-08T12:50:17Z	geo-cells	run	b2fe40d	aa279e5450cd1d13	exit 0, 0.6 s	holds
+2026-12-08T12:50:18Z	names-links	run	b2fe40d	515c00c816f3d58a	exit 0, 0.6 s	holds
+2026-12-08T12:50:20Z	hours-table	run	b2fe40d	f311dfc7ec06d948	exit 0, 0.9 s	holds
+2026-12-08T13:17:04Z	nearby-state	mutate	1b0bb7d	015143000a8ce213	killed 53 (2 by a timeout), survived 147, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-state.txt	killed 53 of 200
+2026-12-08T13:17:04Z	nearby-pre	mutate	1b0bb7d	015143000a8ce213	killed 53 (2 by a timeout), survived 147, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-pre.txt	killed 53 of 200
+2026-12-08T13:17:04Z	nearby-post	mutate	1b0bb7d	015143000a8ce213	killed 53 (2 by a timeout), survived 147, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-post.txt	killed 53 of 200
+2026-12-08T13:17:04Z	nearby-list	mutate	1b0bb7d	015143000a8ce213	killed 53 (2 by a timeout), survived 147, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-list.txt	killed 53 of 200
+2026-12-08T13:17:04Z	nearby-order	mutate	1b0bb7d	015143000a8ce213	killed 53 (2 by a timeout), survived 147, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-order.txt	killed 53 of 200
+2026-12-08T13:17:04Z	nearby-live	mutate	1b0bb7d	015143000a8ce213	killed 53 (2 by a timeout), survived 147, invalid 0. 200 planted of 1342 possible, seed 1. Report in verify/mutation/nearby-live.txt	killed 53 of 200
+2026-12-08T13:18:53Z	hours-table	mutate	1b0bb7d	f311dfc7ec06d948	killed 168 (5 by a timeout), survived 32, invalid 0. 200 planted of 1104 possible, seed 1. Report in verify/mutation/hours-table.txt	killed 168 of 200
+2026-12-08T13:19:30Z	names-links	mutate	1b0bb7d	515c00c816f3d58a	killed 121, survived 11, invalid 0. 132 planted. Report in verify/mutation/names-links.txt	killed 121 of 132
+2026-12-08T13:20:39Z	categories-scores	mutate	1b0bb7d	7178d252a8ca7f02	killed 193, survived 7, invalid 0. 200 planted of 1235 possible, seed 1. Report in verify/mutation/categories-scores.txt	killed 193 of 200
+2026-12-08T13:21:11Z	geo-cells	mutate	1b0bb7d	aa279e5450cd1d13	killed 79 (2 by a timeout), survived 5, invalid 0. 84 planted. Report in verify/mutation/geo-cells.txt	killed 79 of 84
+2026-12-08T13:23:00Z	pipeline-recorded	mutate	1b0bb7d	bd541d727fba0ea9	killed 156 (1 by a timeout), survived 44, invalid 0. 200 planted of 869 possible, seed 1. Report in verify/mutation/pipeline-recorded.txt	killed 156 of 200
+2026-12-08T13:42:29Z	nearby-list	mutate	d87145f	015143000a8ce213	killed 132 (1 by a timeout), survived 22, invalid 0. 154 planted. Report in verify/mutation/nearby-list.txt	killed 132 of 154
+2026-12-08T13:46:31Z	pipeline-recorded	mutate	d87145f	3ea1e4d006061fc7	killed 187 (1 by a timeout), survived 13, invalid 0. 200 planted of 869 possible, seed 1. Report in verify/mutation/pipeline-recorded.txt	killed 187 of 200
+2026-12-08T13:47:22Z	nearby-state	run	d87145f	015143000a8ce213	exit 0, 24.4 s	holds
+2026-12-08T13:47:47Z	nearby-pre	run	d87145f	015143000a8ce213	exit 0, 24.6 s	holds
+2026-12-08T13:48:12Z	nearby-post	run	d87145f	015143000a8ce213	exit 0, 24.6 s	holds
+2026-12-08T13:48:37Z	nearby-list	run	d87145f	015143000a8ce213	exit 0, 25.1 s	holds
+2026-12-08T13:49:03Z	nearby-order	run	d87145f	015143000a8ce213	exit 0, 25 s	holds
+2026-12-08T13:49:29Z	nearby-live	run	d87145f	015143000a8ce213	exit 0, 24.7 s	holds
+2026-12-08T13:49:54Z	categories-scores	run	d87145f	7178d252a8ca7f02	exit 0, 0.8 s	holds
+2026-12-08T13:49:56Z	pipeline-recorded	run	d87145f	3ea1e4d006061fc7	exit 0, 1.6 s	holds
+2026-12-08T13:49:58Z	geo-cells	run	d87145f	aa279e5450cd1d13	exit 0, 0.7 s	holds
+2026-12-08T13:49:59Z	names-links	run	d87145f	515c00c816f3d58a	exit 0, 0.7 s	holds
+2026-12-08T13:50:01Z	hours-table	run	d87145f	f311dfc7ec06d948	exit 0, 1.2 s	holds

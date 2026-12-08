@@ -1,0 +1,226 @@
+$ node --test test/unit/nearby.test.ts
+mutate categories-scores
+files src/core/categories.ts, src/core/nearby.ts
+planted 200 of 1235 possible edits (sampled, seed 1, at most 200).
+killed    193. The check failed on a planted defect.
+survived  7. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     193 of 200 caught of the defects that ran, 96.5%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/categories.ts:37  operand: delete tourism &&
+  src/core/categories.ts:51  operand: delete leisure &&
+  src/core/categories.ts:59  operand: delete amenity &&
+  src/core/nearby.ts:25  word: 'nearest' becomes 'relevant'
+  src/core/nearby.ts:38  word: 'none' becomes 'nearest'
+  src/core/nearby.ts:57  number: 0 becomes 1
+  src/core/nearby.ts:75  logic: && becomes ||
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/core/categories.ts:3  word: 'sights' becomes 'stay'. exit 1
+  killed    src/core/categories.ts:3  word: 'food' becomes 'health'. exit 1
+  killed    src/core/categories.ts:3  word: 'shops' becomes 'food'. exit 1
+  killed    src/core/categories.ts:3  word: 'shops' becomes 'stay'. exit 1
+  killed    src/core/categories.ts:3  word: 'services' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:3  word: 'services' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:3  word: 'culture' becomes 'food'. exit 1
+  killed    src/core/categories.ts:3  word: 'culture' becomes 'services'. exit 1
+  killed    src/core/categories.ts:3  word: 'culture' becomes 'health'. exit 1
+  killed    src/core/categories.ts:3  word: 'stay' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:6  compare: > becomes >=. exit 1
+  killed    src/core/categories.ts:10  word: 'attraction' becomes 'health'. exit 1
+  killed    src/core/categories.ts:10  word: 'zoo' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:10  word: 'zoo' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:10  word: 'theme_park' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:10  word: 'aquarium' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:10  word: 'aquarium' becomes 'services'. exit 1
+  killed    src/core/categories.ts:10  word: 'aquarium' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:11  word: 'hotel' becomes 'food'. exit 1
+  killed    src/core/categories.ts:11  word: 'guest_house' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:11  word: 'apartment' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:11  word: 'apartment' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:12  word: 'no' becomes 'food'. exit 1
+  killed    src/core/categories.ts:12  word: 'no' becomes 'health'. exit 1
+  killed    src/core/categories.ts:12  word: 'boundary_stone' becomes 'services'. exit 1
+  killed    src/core/categories.ts:12  word: 'tomb' becomes 'food'. exit 1
+  killed    src/core/categories.ts:12  word: 'tomb' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:13  word: 'plaque' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:13  word: 'blue_plaque' becomes 'food'. exit 1
+  killed    src/core/categories.ts:14  word: 'cafe' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:14  word: 'cafe' becomes 'health'. exit 1
+  killed    src/core/categories.ts:14  word: 'restaurant' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:14  word: 'bar' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:14  word: 'pub' becomes 'services'. exit 1
+  killed    src/core/categories.ts:14  word: 'fast_food' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:14  word: 'fast_food' becomes 'services'. exit 1
+  killed    src/core/categories.ts:14  word: 'biergarten' becomes 'services'. exit 1
+  killed    src/core/categories.ts:14  word: 'food_court' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:14  word: 'food_court' becomes 'services'. exit 1
+  killed    src/core/categories.ts:14  word: 'food_court' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:14  word: 'food_court' becomes 'health'. exit 1
+  killed    src/core/categories.ts:15  word: 'arts_centre' becomes 'food'. exit 1
+  killed    src/core/categories.ts:15  word: 'arts_centre' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:15  word: 'arts_centre' becomes 'health'. exit 1
+  killed    src/core/categories.ts:15  word: 'library' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:15  word: 'library' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:15  word: 'concert_hall' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:15  word: 'concert_hall' becomes 'food'. exit 1
+  killed    src/core/categories.ts:15  word: 'planetarium' becomes 'services'. exit 1
+  killed    src/core/categories.ts:15  word: 'planetarium' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:15  word: 'music_venue' becomes 'services'. exit 1
+  killed    src/core/categories.ts:15  word: 'community_centre' becomes 'food'. exit 1
+  killed    src/core/categories.ts:16  word: 'doctors' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:16  word: 'clinic' becomes 'food'. exit 1
+  killed    src/core/categories.ts:16  word: 'clinic' becomes 'services'. exit 1
+  killed    src/core/categories.ts:16  word: 'hospital' becomes 'food'. exit 1
+  killed    src/core/categories.ts:16  word: 'veterinary' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:17  word: 'bank' becomes 'services'. exit 1
+  killed    src/core/categories.ts:17  word: 'atm' becomes 'food'. exit 1
+  killed    src/core/categories.ts:17  word: 'bureau_de_change' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:17  word: 'car_wash' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:17  word: 'car_wash' becomes 'health'. exit 1
+  killed    src/core/categories.ts:17  word: 'bicycle_rental' becomes 'health'. exit 1
+  killed    src/core/categories.ts:17  word: 'internet_cafe' becomes 'health'. exit 1
+  killed    src/core/categories.ts:17  word: 'driving_school' becomes 'food'. exit 1
+  killed    src/core/categories.ts:17  word: 'driving_school' becomes 'services'. exit 1
+  killed    src/core/categories.ts:17  word: 'driving_school' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:17  word: 'language_school' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:17  word: 'childcare' becomes 'services'. exit 1
+  killed    src/core/categories.ts:17  word: 'childcare' becomes 'health'. exit 1
+  killed    src/core/categories.ts:17  word: 'kindergarten' becomes 'services'. exit 1
+  killed    src/core/categories.ts:18  word: 'place_of_worship' becomes 'services'. exit 1
+  killed    src/core/categories.ts:18  word: 'place_of_worship' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:18  word: 'monastery' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:19  word: 'drinking_water' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:19  word: 'drinking_water' becomes 'services'. exit 1
+  killed    src/core/categories.ts:20  word: 'marketplace' becomes 'health'. exit 1
+  killed    src/core/categories.ts:21  word: 'park' becomes 'food'. exit 1
+  killed    src/core/categories.ts:21  word: 'park' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:21  word: 'sports_centre' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:21  word: 'sports_centre' becomes 'services'. exit 1
+  killed    src/core/categories.ts:21  word: 'stadium' becomes 'services'. exit 1
+  killed    src/core/categories.ts:21  word: 'stadium' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:21  word: 'swimming_pool' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:21  word: 'swimming_pool' becomes 'services'. exit 1
+  killed    src/core/categories.ts:21  word: 'water_park' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:21  word: 'nature_reserve' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:21  word: 'nature_reserve' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:21  word: 'dance' becomes 'services'. exit 1
+  killed    src/core/categories.ts:21  word: 'amusement_arcade' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:22  word: 'bakery' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:22  word: 'pastry' becomes 'health'. exit 1
+  killed    src/core/categories.ts:22  word: 'coffee' becomes 'health'. exit 1
+  killed    src/core/categories.ts:22  word: 'tea' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:22  word: 'chocolate' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:23  word: 'hairdresser' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:23  word: 'dry_cleaning' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:23  word: 'dry_cleaning' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:23  word: 'travel_agency' becomes 'services'. exit 1
+  killed    src/core/categories.ts:23  word: 'travel_agency' becomes 'health'. exit 1
+  killed    src/core/categories.ts:23  word: 'tailor' becomes 'food'. exit 1
+  killed    src/core/categories.ts:23  word: 'shoe_repair' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:23  word: 'shoe_repair' becomes 'services'. exit 1
+  killed    src/core/categories.ts:23  word: 'tattoo' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:23  word: 'tattoo' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:23  word: 'funeral_directors' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:23  word: 'funeral_directors' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:23  word: 'pawnbroker' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:23  word: 'rental' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:23  word: 'key_cutter' becomes 'health'. exit 1
+  killed    src/core/categories.ts:23  word: 'photo' becomes 'health'. exit 1
+  killed    src/core/categories.ts:23  word: 'repair' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:23  word: 'mobile_phone_repair' becomes 'food'. exit 1
+  killed    src/core/categories.ts:23  word: 'mobile_phone_repair' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:23  word: 'cosmetics_service' becomes 'services'. exit 1
+  killed    src/core/categories.ts:23  word: 'ticket' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:23  word: 'lottery' becomes 'food'. exit 1
+  killed    src/core/categories.ts:23  word: 'lottery' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:24  word: 'optician' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:24  word: 'optician' becomes 'services'. exit 1
+  killed    src/core/categories.ts:24  word: 'hearing_aids' becomes 'services'. exit 1
+  killed    src/core/categories.ts:24  word: 'hearing_aids' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:25  word: 'disused' becomes 'services'. exit 1
+  killed    src/core/categories.ts:25  word: 'disused' becomes 'health'. exit 1
+  killed    src/core/categories.ts:25  word: 'closed' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:26  word: 'shoemaker' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:26  word: 'tailor' becomes 'food'. exit 1
+  killed    src/core/categories.ts:26  word: 'tailor' becomes 'health'. exit 1
+  killed    src/core/categories.ts:26  word: 'key_cutter' becomes 'food'. exit 1
+  killed    src/core/categories.ts:26  word: 'watchmaker' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:26  word: 'locksmith' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:26  word: 'goldsmith' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:26  word: 'dressmaker' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:26  word: 'clockmaker' becomes 'health'. exit 1
+  killed    src/core/categories.ts:26  word: 'winery' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:34  condition: tags.disused === 'yes' || tags.abandoned === 'yes' becomes true. exit 1
+  killed    src/core/categories.ts:34  word: 'yes' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:34  word: 'yes' becomes 'food'. exit 1
+  killed    src/core/categories.ts:37  condition: tourism && TOURISM_SIGHTS.has(tourism) becomes false. exit 1
+  survived  src/core/categories.ts:37  operand: delete tourism &&
+  killed    src/core/categories.ts:38  word: 'sights' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:41  logic: && becomes ||. exit 1
+  killed    src/core/categories.ts:42  operand: delete || tags.wikipedia. exit 1
+  killed    src/core/categories.ts:42  logic: || becomes &&. exit 1
+  killed    src/core/categories.ts:42  word: 'sights' becomes 'food'. exit 1
+  killed    src/core/categories.ts:42  word: 'sights' becomes 'services'. exit 1
+  killed    src/core/categories.ts:44  word: 'culture' becomes 'services'. exit 1
+  killed    src/core/categories.ts:45  operand: delete && AMENITY_FOOD.has(amenity). exit 1
+  killed    src/core/categories.ts:45  word: 'food' becomes 'health'. exit 1
+  killed    src/core/categories.ts:45  word: 'food' becomes 'stay'. exit 1
+  killed    src/core/categories.ts:46  logic: && becomes ||. exit 1
+  killed    src/core/categories.ts:47  logic: && becomes ||. exit 1
+  killed    src/core/categories.ts:47  word: 'health' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:47  word: 'health' becomes 'services'. exit 1
+  killed    src/core/categories.ts:48  operand: delete healthcare &&. exit 1
+  killed    src/core/categories.ts:48  word: 'yes' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:48  word: 'yes' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:48  word: 'health' becomes 'stay'. exit 1
+  killed    src/core/categories.ts:49  condition: shop && SHOP_HEALTH.has(shop) becomes true. exit 1
+  killed    src/core/categories.ts:49  operand: delete && SHOP_HEALTH.has(shop). exit 1
+  killed    src/core/categories.ts:49  word: 'health' becomes 'services'. exit 1
+  killed    src/core/categories.ts:50  condition: tourism && TOURISM_STAY.has(tourism) becomes false. exit 1
+  killed    src/core/categories.ts:51  condition: leisure && LEISURE_CULTURE.has(leisure) becomes false. exit 1
+  survived  src/core/categories.ts:51  operand: delete leisure &&
+  killed    src/core/categories.ts:53  compare: === becomes !==. exit 1
+  killed    src/core/categories.ts:53  word: 'private' becomes 'services'. exit 1
+  killed    src/core/categories.ts:53  word: 'private' becomes 'health'. exit 1
+  killed    src/core/categories.ts:53  word: 'no' becomes 'services'. exit 1
+  killed    src/core/categories.ts:54  word: 'culture' becomes 'food'. exit 1
+  killed    src/core/categories.ts:54  word: 'culture' becomes 'health'. exit 1
+  killed    src/core/categories.ts:56  operand: delete && AMENITY_SERVICES.has(amenity). exit 1
+  killed    src/core/categories.ts:56  logic: && becomes ||. exit 1
+  killed    src/core/categories.ts:57  word: 'services' becomes 'shops'. exit 1
+  survived  src/core/categories.ts:59  operand: delete amenity &&
+  killed    src/core/categories.ts:59  word: 'shops' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:60  condition: shop && !SHOP_SKIP.has(shop) becomes false. exit 1
+  killed    src/core/categories.ts:60  logic: && becomes ||. exit 1
+  killed    src/core/categories.ts:60  word: 'shops' becomes 'food'. exit 1
+  killed    src/core/categories.ts:62  condition: tags.access === 'private' || tags.access === 'no' becomes true. exit 1
+  killed    src/core/categories.ts:62  word: 'no' becomes 'culture'. exit 1
+  killed    src/core/categories.ts:63  word: 'basics' becomes 'sights'. exit 1
+  killed    src/core/categories.ts:63  word: 'basics' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:75  condition: name becomes false. exit 1
+  killed    src/core/categories.ts:77  condition: brand becomes true. exit 1
+  killed    src/core/categories.ts:78  operand: delete c.kind === 'atm' &&. exit 1
+  killed    src/core/categories.ts:78  word: 'atm' becomes 'shops'. exit 1
+  killed    src/core/categories.ts:78  word: 'atm' becomes 'services'. exit 1
+  killed    src/core/categories.ts:85  word: 'basics' becomes 'culture'. exit 1
+  survived  src/core/nearby.ts:25  word: 'nearest' becomes 'relevant'
+  killed    src/core/nearby.ts:30  number: 0.4 becomes 1.4. exit 1
+  survived  src/core/nearby.ts:38  word: 'none' becomes 'nearest'
+  killed    src/core/nearby.ts:38  number: 0.5 becomes 1.5. exit 1
+  killed    src/core/nearby.ts:44  arithmetic: + becomes -. exit 1
+  killed    src/core/nearby.ts:47  word: 'none' becomes 'relevant'. exit 1
+  killed    src/core/nearby.ts:52  logic: || becomes &&. exit 1
+  killed    src/core/nearby.ts:57  arithmetic: - becomes +. exit 1
+  survived  src/core/nearby.ts:57  number: 0 becomes 1
+  killed    src/core/nearby.ts:62  logic: || becomes &&. exit 1
+  killed    src/core/nearby.ts:72  condition: active.size && !active.has(place.cat) becomes false. exit 1
+  survived  src/core/nearby.ts:75  logic: && becomes ||

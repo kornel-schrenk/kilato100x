@@ -1,0 +1,65 @@
+# made by 100x verify mutate
+# command: node --test test/unit/nearby.test.ts
+# defect: src/core/categories.ts:3 word: 'sights' becomes 'stay'
+# exit: 1
+# digest: 3d08b8a48de1fd9e
+FAIL  categories-scores. a planted defect made the check fail at src/core/categories.ts:3: word: 'sights' becomes 'stay' (exit 1)
+✔ the list holds exactly the places within 1 km, nearest first, ties by id (11.882357ms)
+✔ category filters work with both orders (2.659365ms)
+✔ most relevant: a sight with an article beats a closer café; open beats closed (11.733359ms)
+✔ score: hand-worked values from the weights in docs/spec.md (1.077101ms)
+✔ classification: a museum in a historic building is a sight, a café-bakery is food, offices are out (2.251573ms)
+✔ only named places are shown, except toilets and drinking water (1.710151ms)
+✔ classification: every tag value the rules name lands in its category, with its value as the kind (4.996548ms)
+✔ classification: what stays out (1.520764ms)
+✖ the chip order and every category weight from docs/spec.md (5.731005ms)
+✔ titles: the name, else the brand, else an ATM operator; trimmed (4.694348ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 885.583444
+
+✖ failing tests:
+
+test at test/unit/nearby.test.ts:139:1
+✖ the chip order and every category weight from docs/spec.md (5.731005ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'stay',
+  -   'sights',
+      'food',
+      'shops',
+      'services',
+      'culture',
+      'health',
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/nearby.test.ts:140:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'stay',    'food',
+      'shops',   'services',
+      'culture', 'health',
+      'stay',    'basics'
+    ],
+    expected: [
+      'sights',  'food',
+      'shops',   'services',
+      'culture', 'health',
+      'stay',    'basics'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

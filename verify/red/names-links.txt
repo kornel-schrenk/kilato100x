@@ -1,0 +1,66 @@
+# made by 100x verify mutate
+# command: node --test test/unit/text.test.ts
+# defect: src/core/text.ts:9 number: 0 becomes 1
+# exit: 1
+# digest: dbcc6237b257919c
+FAIL  names-links. a planted defect made the check fail at src/core/text.ts:9: number: 0 becomes 1 (exit 1)
+✖ phone language is the primary subtag of the first preference (11.10281ms)
+✔ UI language: Hungarian or English, English for any other, and a saved choice wins (1.300951ms)
+✔ names: the OSM name as the title, the UI-language name under it only when it differs (4.356628ms)
+✔ names: an unnamed place is titled by its kind (1.676078ms)
+✔ Wikipedia links: the phone language first, then Hungarian (3.733985ms)
+✔ Wikipedia links: a German phone with no German article gets the Hungarian one (2.12ms)
+✔ Wikipedia links: with neither the phone language nor Hungarian, English, then any one (2.045315ms)
+✔ Wikipedia URLs keep the title readable and safe (1.304636ms)
+✔ search folding ignores case and accents (4.528775ms)
+✖ edge cases: no languages, an empty tag, Norwegian Nynorsk, and a place with no article at all (10.788035ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 615.529843
+
+✖ failing tests:
+
+test at test/unit/text.test.ts:6:1
+✖ phone language is the primary subtag of the first preference (11.10281ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'en' !== 'hu'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/text.test.ts:7:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'en',
+    expected: 'hu',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/text.test.ts:70:1
+✖ edge cases: no languages, an empty tag, Norwegian Nynorsk, and a place with no article at all (10.788035ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'en' !== 'no'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/text.test.ts:75:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'en',
+    expected: 'no',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

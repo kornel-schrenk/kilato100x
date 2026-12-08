@@ -1,0 +1,8 @@
+# made by 100x verify mutate
+# command: node verify/nearby-check.mjs
+# defect: src/core/listing.ts:33 boolean: false becomes true
+# exit: 2
+# digest: ef0a83def09fb69b
+FAIL  nearby-list. a planted defect made the check fail at src/core/listing.ts:33: boolean: false becomes true (exit 2)
+The model cannot be read.
+  init threw: the first state has outside true, the spec says false

@@ -1,0 +1,54 @@
+# made by 100x verify mutate
+# command: node verify/nearby-check.mjs
+# defect: src/core/geo.ts:17 number: 2 becomes 3
+# exit: 1
+# digest: bec164b5322987fa
+FAIL  nearby-pre. a planted defect made the check fail at src/core/geo.ts:17: number: 2 becomes 3 (exit 1)
+still going after 15 s: visited 4432 of the 5677 states found so far, 92278 transitions
+Model nearby list: 4 positions, 10 places in a square city, 3 categories, 2 orders, 5 clock times. 6400 states, 133120 transitions, deepest path 10.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes the places, cells and positions are the ten and four written above; the real city has more of each, and the rules do not depend on how many
+  assumes only three categories (sights, food, shops) are switched; the others take the same code path
+  assumes cells that hold no place are not loaded in the model; an empty cell adds nothing to the list
+  assumes the clock is set to five chosen times: midnight, the last minute of a day, the opening minute, the closing minute of a short span, and a public holiday on a Friday; the full hours table is the hours-table row
+  assumes one page, one state, no concurrent steps; loading is modelled as a step that eventually happens
+  assumes every step that stays possible is eventually taken (strong fairness)
+pass  inv:state-shape. 6400 states checked, exhaustive
+FAIL  inv:exactly-the-right-places. listed p7,p6 but the spec says p7 (and 399 more). Steps: fix({"lat":47.49250407780632,"lon":19.054}), load("4749_1269").
+pass  inv:none-past-1000-m. 6400 states checked, exhaustive
+FAIL  inv:distance-is-right. a distance differs from the haversine distance (and 2279 more). Steps: fix({"lat":47.4979,"lon":19.054}), load("4749_1269").
+pass  inv:nearest-order. 6400 states checked, exhaustive
+pass  inv:relevant-order. 6400 states checked, exhaustive
+pass  inv:score-matches-the-spec. 6400 states checked, exhaustive
+pass  inv:score-between-0-and-1. 6400 states checked, exhaustive
+pass  inv:open-only-when-the-hours-say-so. 6400 states checked, exhaustive
+pass  inv:outside-lists-nothing. 6400 states checked, exhaustive
+pass  guard:fix. 25600 enabled and refused cases agree with the implementation, every refusal the state back as it was, exhaustive
+pass  post:fix. 17920 transitions checked, exhaustive
+pass  pinned:fix. center, outside pinned on 2000 of 17920 transitions. Each was asked against up to 4 other values, a sample and not a proof
+pass  values:fix. tried [{"lat":47.4979,"lon":19.054},{"lat":47.49798993203656,"lon":19.054},{"lat":47.49250407780632,"lon":19.054},{"lat":47.50950123271641,"lon":19.054}]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:jump. 44800 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:jump. 19200 transitions checked, exhaustive
+pass  pinned:jump. center, outside pinned on 2000 of 19200 transitions. Each was asked against up to 4 other values, a sample and not a proof
+pass  values:jump. tried [{"lat":47.4979,"lon":19.054},{"lat":47.49250407780632,"lon":19.054},{"lat":47.50950123271641,"lon":19.054},{"lat":null,"lon":19},{"lat":47.5,"lon".... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:category. 32000 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:category. 25600 transitions checked, exhaustive
+pass  pinned:category. active pinned on 2000 of 25600 transitions. Each was asked against up to 7 other values, a sample and not a proof
+pass  values:category. tried [null,"sights","food","shops","museums"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:order. 19200 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:order. 12800 transitions checked, exhaustive
+pass  pinned:order. order pinned on 2000 of 12800 transitions. Each was asked against up to 20 other values, a sample and not a proof
+pass  values:order. tried ["nearest","relevant","random"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:clock. 64000 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:clock. 32000 transitions checked, exhaustive
+pass  pinned:clock. now pinned on 2000 of 32000 transitions. Each was asked against up to 4 other values, a sample and not a proof
+pass  values:clock. tried [{"y":2026,"m":12,"d":9,"wd":2,"min":0},{"y":2026,"m":12,"d":8,"wd":1,"min":1439},{"y":2026,"m":12,"d":8,"wd":1,"min":480},{"y":2026,"m":12,"d":8,".... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:load. 32000 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:load. 25600 transitions checked, exhaustive
+pass  pinned:load. loaded pinned on 2000 of 25600 transitions. Each was asked against up to 8 other values, a sample and not a proof, and the model holds more values of loaded than the 8 it was asked with
+pass  values:load. tried ["4748_1270","4749_1269","4749_1270","4750_1270","not-a-cell"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 6 of 6
+pass  live:the-list-catches-up-with-a-move. holds from 3600 states under strong fairness, exhaustive
+pass  live:the-early-bakery-shows-open-once-the-clock-reaches-07-30. holds from 1280 states under strong fairness, exhaustive

@@ -1,0 +1,47 @@
+# made by 100x verify mutate
+# command: node --test test/unit/geo.test.ts
+# defect: src/core/geo.ts:9 number: 1000 becomes 1001
+# exit: 1
+# digest: dc11be2aef0c72fd
+FAIL  geo-cells. a planted defect made the check fail at src/core/geo.ts:9: number: 1000 becomes 1001 (exit 1)
+✔ distances match a hand calculation within 1 m (7.451525ms)
+✔ distance is symmetric and zero for the same point (1.079768ms)
+✔ the 1000 m edge: 999 m in, 1001 m out (1.079842ms)
+✔ every point within 1 km lies in one of the cells the circle loads (8.79655ms)
+✔ cell keys are stable at cell edges (0.963232ms)
+✔ point in polygon with a hole (1.248637ms)
+✔ rounded distances for display (1.425747ms)
+✖ the spec constants: a 1,000 m circle, and a degree span worked out on the same sphere (3.908576ms)
+✔ point in polygon on slanted edges, and an empty polygon (2.506736ms)
+✔ rounded distances at the 5 m edge (3.775244ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 647.950411
+
+✖ failing tests:
+
+test at test/unit/geo.test.ts:69:1
+✖ the spec constants: a 1,000 m circle, and a degree span worked out on the same sphere (3.908576ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1001 !== 1000
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/geo.test.ts:70:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1001,
+    expected: 1000,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

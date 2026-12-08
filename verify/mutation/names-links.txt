@@ -1,0 +1,162 @@
+$ node --test test/unit/text.test.ts
+mutate names-links
+files src/core/text.ts
+planted 132 edits, every one this command can make here.
+killed    121. The check failed on a planted defect.
+survived  11. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     121 of 132 caught of the defects that ran, 91.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/text.ts:5  word: 'hu' becomes 'en'
+  src/core/text.ts:5  word: 'hu' becomes 'nb'
+  src/core/text.ts:5  word: 'hu' becomes 'nn'
+  src/core/text.ts:5  word: 'hu' becomes 'no'
+  src/core/text.ts:5  word: 'hu' becomes 'NFD'
+  src/core/text.ts:5  word: 'en' becomes 'hu'
+  src/core/text.ts:5  word: 'en' becomes 'nb'
+  src/core/text.ts:5  word: 'en' becomes 'nn'
+  src/core/text.ts:5  word: 'en' becomes 'no'
+  src/core/text.ts:5  word: 'en' becomes 'NFD'
+  src/core/text.ts:59  condition: first becomes true
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/core/text.ts:5  word: 'hu' becomes 'en'
+  survived  src/core/text.ts:5  word: 'hu' becomes 'nb'
+  survived  src/core/text.ts:5  word: 'hu' becomes 'nn'
+  survived  src/core/text.ts:5  word: 'hu' becomes 'no'
+  survived  src/core/text.ts:5  word: 'hu' becomes 'NFD'
+  survived  src/core/text.ts:5  word: 'en' becomes 'hu'
+  survived  src/core/text.ts:5  word: 'en' becomes 'nb'
+  survived  src/core/text.ts:5  word: 'en' becomes 'nn'
+  survived  src/core/text.ts:5  word: 'en' becomes 'no'
+  survived  src/core/text.ts:5  word: 'en' becomes 'NFD'
+  killed    src/core/text.ts:9  number: 0 becomes 1. exit 1
+  killed    src/core/text.ts:9  word: 'en' becomes 'hu'. exit 1
+  killed    src/core/text.ts:9  word: 'en' becomes 'nb'. exit 1
+  killed    src/core/text.ts:9  word: 'en' becomes 'nn'. exit 1
+  killed    src/core/text.ts:9  word: 'en' becomes 'no'. exit 1
+  killed    src/core/text.ts:9  word: 'en' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:10  number: 0 becomes 1. exit 1
+  killed    src/core/text.ts:10  logic: || becomes &&. exit 1
+  killed    src/core/text.ts:10  word: 'en' becomes 'hu'. exit 1
+  killed    src/core/text.ts:10  word: 'en' becomes 'nb'. exit 1
+  killed    src/core/text.ts:10  word: 'en' becomes 'nn'. exit 1
+  killed    src/core/text.ts:10  word: 'en' becomes 'no'. exit 1
+  killed    src/core/text.ts:10  word: 'en' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:11  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:11  word: 'nb' becomes 'hu'. exit 1
+  killed    src/core/text.ts:11  word: 'nb' becomes 'en'. exit 1
+  killed    src/core/text.ts:11  word: 'nb' becomes 'nn'. exit 1
+  killed    src/core/text.ts:11  word: 'nb' becomes 'no'. exit 1
+  killed    src/core/text.ts:11  word: 'nb' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:11  logic: || becomes &&. exit 1
+  killed    src/core/text.ts:11  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:11  word: 'nn' becomes 'hu'. exit 1
+  killed    src/core/text.ts:11  word: 'nn' becomes 'en'. exit 1
+  killed    src/core/text.ts:11  word: 'nn' becomes 'nb'. exit 1
+  killed    src/core/text.ts:11  word: 'nn' becomes 'no'. exit 1
+  killed    src/core/text.ts:11  word: 'nn' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:11  word: 'no' becomes 'hu'. exit 1
+  killed    src/core/text.ts:11  word: 'no' becomes 'en'. exit 1
+  killed    src/core/text.ts:11  word: 'no' becomes 'nb'. exit 1
+  killed    src/core/text.ts:11  word: 'no' becomes 'nn'. exit 1
+  killed    src/core/text.ts:11  word: 'no' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:16  condition: saved === 'hu' || saved === 'en' becomes true. exit 1
+  killed    src/core/text.ts:16  condition: saved === 'hu' || saved === 'en' becomes false. exit 1
+  killed    src/core/text.ts:16  operand: delete saved === 'hu' ||. exit 1
+  killed    src/core/text.ts:16  operand: delete || saved === 'en'. exit 1
+  killed    src/core/text.ts:16  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:16  word: 'hu' becomes 'en'. exit 1
+  killed    src/core/text.ts:16  word: 'hu' becomes 'nb'. exit 1
+  killed    src/core/text.ts:16  word: 'hu' becomes 'nn'. exit 1
+  killed    src/core/text.ts:16  word: 'hu' becomes 'no'. exit 1
+  killed    src/core/text.ts:16  word: 'hu' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:16  logic: || becomes &&. exit 1
+  killed    src/core/text.ts:16  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:16  word: 'en' becomes 'hu'. exit 1
+  killed    src/core/text.ts:16  word: 'en' becomes 'nb'. exit 1
+  killed    src/core/text.ts:16  word: 'en' becomes 'nn'. exit 1
+  killed    src/core/text.ts:16  word: 'en' becomes 'no'. exit 1
+  killed    src/core/text.ts:16  word: 'en' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:17  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'en'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'nb'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'nn'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'no'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'en'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'nb'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'nn'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'no'. exit 1
+  killed    src/core/text.ts:17  word: 'hu' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:17  word: 'en' becomes 'hu'. exit 1
+  killed    src/core/text.ts:17  word: 'en' becomes 'nb'. exit 1
+  killed    src/core/text.ts:17  word: 'en' becomes 'nn'. exit 1
+  killed    src/core/text.ts:17  word: 'en' becomes 'no'. exit 1
+  killed    src/core/text.ts:17  word: 'en' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:27  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:27  word: 'en' becomes 'hu'. exit 1
+  killed    src/core/text.ts:27  word: 'en' becomes 'nb'. exit 1
+  killed    src/core/text.ts:27  word: 'en' becomes 'nn'. exit 1
+  killed    src/core/text.ts:27  word: 'en' becomes 'no'. exit 1
+  killed    src/core/text.ts:27  word: 'en' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:28  logic: && becomes ||. exit 1
+  killed    src/core/text.ts:28  logic: && becomes ||. exit 1
+  killed    src/core/text.ts:28  compare: !== becomes ===. exit 1
+  killed    src/core/text.ts:38  condition: lang === 'hu' becomes true. exit 1
+  killed    src/core/text.ts:38  condition: lang === 'hu' becomes false. exit 1
+  killed    src/core/text.ts:38  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:38  word: 'hu' becomes 'en'. exit 1
+  killed    src/core/text.ts:38  word: 'hu' becomes 'nb'. exit 1
+  killed    src/core/text.ts:38  word: 'hu' becomes 'nn'. exit 1
+  killed    src/core/text.ts:38  word: 'hu' becomes 'no'. exit 1
+  killed    src/core/text.ts:38  word: 'hu' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:39  condition: lang === 'en' becomes true. exit 1
+  killed    src/core/text.ts:39  condition: lang === 'en' becomes false. exit 1
+  killed    src/core/text.ts:39  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:39  word: 'en' becomes 'hu'. exit 1
+  killed    src/core/text.ts:39  word: 'en' becomes 'nb'. exit 1
+  killed    src/core/text.ts:39  word: 'en' becomes 'nn'. exit 1
+  killed    src/core/text.ts:39  word: 'en' becomes 'no'. exit 1
+  killed    src/core/text.ts:39  word: 'en' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:48  condition: !w becomes true. exit 1
+  killed    src/core/text.ts:48  condition: !w becomes false. exit 1
+  killed    src/core/text.ts:52  condition: t && !out.some((l) => l.lang === lang) becomes true. exit 1
+  killed    src/core/text.ts:52  condition: t && !out.some((l) => l.lang === lang) becomes false. exit 1
+  killed    src/core/text.ts:52  operand: delete t &&. exit 1
+  killed    src/core/text.ts:52  operand: delete && !out.some((l) => l.lang === lang). exit 1
+  killed    src/core/text.ts:52  logic: && becomes ||. exit 1
+  killed    src/core/text.ts:52  compare: === becomes !==. exit 1
+  killed    src/core/text.ts:55  word: 'hu' becomes 'en'. exit 1
+  killed    src/core/text.ts:55  word: 'hu' becomes 'nb'. exit 1
+  killed    src/core/text.ts:55  word: 'hu' becomes 'nn'. exit 1
+  killed    src/core/text.ts:55  word: 'hu' becomes 'no'. exit 1
+  killed    src/core/text.ts:55  word: 'hu' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:56  condition: !out.length becomes true. exit 1
+  killed    src/core/text.ts:56  condition: !out.length becomes false. exit 1
+  killed    src/core/text.ts:56  word: 'en' becomes 'hu'. exit 1
+  killed    src/core/text.ts:56  word: 'en' becomes 'nb'. exit 1
+  killed    src/core/text.ts:56  word: 'en' becomes 'nn'. exit 1
+  killed    src/core/text.ts:56  word: 'en' becomes 'no'. exit 1
+  killed    src/core/text.ts:56  word: 'en' becomes 'NFD'. exit 1
+  killed    src/core/text.ts:57  condition: !out.length && w.other becomes true. exit 1
+  killed    src/core/text.ts:57  condition: !out.length && w.other becomes false. exit 1
+  killed    src/core/text.ts:57  operand: delete !out.length &&. exit 1
+  killed    src/core/text.ts:57  operand: delete && w.other. exit 1
+  killed    src/core/text.ts:57  logic: && becomes ||. exit 1
+  killed    src/core/text.ts:58  number: 0 becomes 1. exit 1
+  survived  src/core/text.ts:59  condition: first becomes true
+  killed    src/core/text.ts:59  condition: first becomes false. exit 1
+  killed    src/core/text.ts:66  word: 'NFD' becomes 'hu'. exit 1
+  killed    src/core/text.ts:66  word: 'NFD' becomes 'en'. exit 1
+  killed    src/core/text.ts:66  word: 'NFD' becomes 'nb'. exit 1
+  killed    src/core/text.ts:66  word: 'NFD' becomes 'nn'. exit 1
+  killed    src/core/text.ts:66  word: 'NFD' becomes 'no'. exit 1

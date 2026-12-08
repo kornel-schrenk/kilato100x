@@ -2,7 +2,10 @@
 // and the list is the page's own listOf. Everything the properties compare against is worked out here independently:
 // distances with a separate haversine, the data cells from the grid docs/spec.md gives, which places count, the expected
 // order, and whether a place is open, from a table worked out by hand.
-import { initialList, listOf, loadCell, moveTo, setNow, setOrder, toggleCategory, MIN_MOVE_M } from '../src/core/listing.ts';
+import { initialList, listOf, loadCell, moveTo, setNow, setOrder, toggleCategory } from '../src/core/listing.ts';
+
+// docs/spec.md, "The 1 km circle": a location fix moves the center only when it is 15 m or more from it.
+const MIN_MOVE_M = 15;
 import { parseHours } from '../src/core/hours.ts';
 
 // ---------- the world: a square "city", four positions and ten places ----------
