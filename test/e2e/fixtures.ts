@@ -1,0 +1,93 @@
+// Shared test setup. Every request the page makes is recorded. Map tiles get a local image, `data/*` comes from
+// test/fixtures/data (a slice of a real build), and a request to any other host is refused and fails the test.
+import { test as base, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const DEAK = { latitude: 47.4979, longitude: 19.054 };
+export const UJPEST = { latitude: 47.56, longitude: 19.089 };
+export const CSEPEL = { latitude: 47.43, longitude: 19.07 };
+export const DEBRECEN = { latitude: 47.5316, longitude: 21.6273 };
+/** `m` metres south of a point (one metre of latitude is 1 / 111195.08 degrees on the sphere the page uses). */
+export const south = (p: { latitude: number; longitude: number }, m: number) => ({ latitude: p.latitude - m / 111195.08, longitude: p.longitude });
+
+const FIXTURES = join(import.meta.dirname, '..', 'fixtures');
+const TILE = readFileSync(join(FIXTURES, 'tile.png'));
+
+export type Recorded = { url: string; method: string; headers: Record<string, string>; body: string };
+
+type Fixtures = {
+  /** Days the data's dates are set back from now; the fixture's own dates would make the page look stale later. */
+  dataAgeDays: number;
+  net: { requests: Recorded[]; foreign: string[]; responses: { url: string; body: Buffer; type: string }[] };
+};
+
+export const test = base.extend<Fixtures>({
+  dataAgeDays: [1, { option: true }],
+  net: [
+    async ({ context, dataAgeDays }, use) => {
+      const requests: Recorded[] = [];
+      const foreign: string[] = [];
+      const responses: Fixtures['net']['responses'] = [];
+      await context.route('**/*', async (route) => {
+        const req = route.request();
+        const url = new URL(req.url());
+        requests.push({ url: req.url(), method: req.method(), headers: await req.allHeaders(), body: req.postData() ?? '' });
+        if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
+        if (url.hostname === 'tile.openstreetmap.org') return route.fulfill({ body: TILE, contentType: 'image/png' });
+        if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+          const m = /\/data\/([\w./-]+)$/.exec(url.pathname);
+          if (!m) return route.continue();
+          let body: Buffer;
+          try {
+            body = readFileSync(join(FIXTURES, 'data', m[1]));
+          } catch {
+            return route.fulfill({ status: 404, body: 'not in the fixtures' });
+          }
+          if (m[1] === 'meta.json') {
+            const meta = JSON.parse(body.toString('utf8'));
+            const at = new Date(Date.now() - dataAgeDays * 86400_000).toISOString();
+            meta.built = at;
+            meta.osmDate = at;
+            meta.wikiDate = at;
+            body = Buffer.from(JSON.stringify(meta));
+          }
+          return route.fulfill({ body, contentType: 'application/json' });
+        }
+        foreign.push(req.url());
+        return route.abort('blockedbyclient');
+      });
+      context.on('response', async (res) => {
+        try {
+          responses.push({ url: res.url(), body: await res.body(), type: res.headers()['content-type'] ?? '' });
+        } catch {
+          /* redirects and aborted requests have no body */
+        }
+      });
+      await use({ requests, foreign, responses });
+      expect(foreign, 'requests to hosts other than this site and tile.openstreetmap.org').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+type Row = { id: string; lat: number; lon: number; cat: string; wiki: boolean; distance: number };
+export const rows = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { rows(): Row[] } }).kilato.rows());
+export const markers = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { markers(): string[] } }).kilato.markers());
+
+/** Open the page with location already allowed, and wait for the first list. */
+export async function openAt(page: Page) {
+  await page.goto('./');
+  await expect(page.locator('#list .row').first()).toBeVisible();
+}
+
+/** Haversine distance in metres, written out again here so the test does not trust the page's own function. */
+export function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const R = 6371008.8, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+export const center = (page: Page) => page.evaluate(() => (window as unknown as { kilato: { center(): { lat: number; lon: number } | null } }).kilato.center());

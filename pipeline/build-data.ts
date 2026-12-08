@@ -12,10 +12,10 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, sta
 import { join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { inPolygons, type Polygon } from '../src/core/geo.ts';
+import type { Polygon } from '../src/core/geo.ts';
 import { readOsmPlaces } from './osm.ts';
-import { buildEntities, merge, unresolvedRefs } from './merge.ts';
-import { cachedFetcher, geosearchBox, pageInfo, sitelinks, titleInfo } from './wikipedia.ts';
+import { enrich } from './enrich.ts';
+import { cachedFetcher } from './wikipedia.ts';
 import { writeData } from './write.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -74,34 +74,9 @@ async function main() {
   const boundary = boundaryFile.polygons;
   log(`${osmPlaces.length} OSM places shown`);
 
-  // Wikipedia, inside the boundary's box, then cut to the boundary.
-  let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
-  for (const poly of boundary) for (const [lon, lat] of poly[0]) {
-    minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat); minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
-  }
-  const box = { south: minLat, west: minLon, north: maxLat, east: maxLon };
   const fetchJson = cachedFetcher(join(CACHE, 'wiki', isoWeek(new Date())), { offline: flag('--offline'), log });
   const wikiStarted = Date.now();
-  const inside = <T extends { lat: number; lon: number }>(list: T[]) => list.filter((a) => inPolygons(a, boundary));
-  const hu = inside(await geosearchBox(fetchJson, 'hu', box, log));
-  const en = inside(await geosearchBox(fetchJson, 'en', box, log));
-  log(`inside Budapest: ${hu.length} Hungarian and ${en.length} English articles`);
-  const huInfo = await pageInfo(fetchJson, 'hu', hu.map((a) => a.pageid));
-  const enInfo = await pageInfo(fetchJson, 'en', en.map((a) => a.pageid));
-  const entities = buildEntities(hu, huInfo, en, enInfo);
-  const refs = unresolvedRefs(osmPlaces, entities);
-  const lookedUp = await sitelinks(fetchJson, refs.qids);
-  const titles = new Map<string, Record<string, string>>();
-  for (const [lang, list] of refs.titles) {
-    if (!/^[a-z-]{2,12}$/.test(lang)) continue;
-    const info = await titleInfo(fetchJson, lang, list);
-    for (const [asked, i] of info) titles.set(`${lang}:${asked}`, { ...i.links, [lang]: i.title });
-  }
-  log(`Wikipedia: ${entities.length} articles, ${refs.qids.length} Wikidata ids and ${[...refs.titles.values()].flat().length} titles looked up from OSM tags, ` +
-    `${fetchJson.stats.fetched} requests, ${fetchJson.stats.hits} from cache, ${((Date.now() - wikiStarted) / 1000).toFixed(0)} s`);
-
-  const { places, stats } = merge(osmPlaces, entities, { sitelinks: lookedUp, titles });
-  log(`joined: ${stats.byQid} by Wikidata id, ${stats.byTag} by wikipedia tag, ${stats.byName} by name, ${stats.viaLookup} via lookup, ${stats.standalone} articles with no OSM place`);
+  const { places } = await enrich(fetchJson, osmPlaces, boundary, log);
 
   const pbfMeta = JSON.parse(readFileSync(PBF_META, 'utf8')) as { lastModified: string };
   const result = writeData(OUT, places, boundary, { osmDate: pbfMeta.lastModified, wikiDate: new Date(wikiStarted).toISOString() });

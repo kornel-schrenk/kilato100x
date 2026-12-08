@@ -1,0 +1,61 @@
+# Rebuilds the data from the newest OpenStreetMap extract and Wikipedia every Monday, builds the page and publishes it
+# on GitHub Pages. Turn Pages on once: Settings > Pages > Source: GitHub Actions.
+name: Data and Pages
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays 03:17 UTC; Geofabrik's daily Hungary extract is ready by then
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Wikimedia asks automated clients to name themselves and give a contact; this repository's page is the contact.
+      KILATO_UA: Kilato-data-builder/0.1 (${{ github.server_url }}/${{ github.repository }}; weekly build, one request at a time)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install osmium==4.3.2
+      - run: npm ci
+      # Wikipedia answers are cached by ISO week, so a re-run in the same week asks Wikipedia nothing twice.
+      - id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .cache/wiki
+          key: wiki-${{ steps.week.outputs.week }}
+      - run: npm run data
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

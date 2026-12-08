@@ -7,7 +7,7 @@ import { CATEGORIES, type Category } from './core/categories.ts';
 import { fromRecord, type CellFile, type Meta, type SearchRow } from './core/data.ts';
 import { cellKey, cellsForCircle, distanceM, inPolygons, RADIUS_M, roundDistance, type LatLon } from './core/geo.ts';
 import { budapestLocal, formatMinutes, parseHours, type HoursStatus } from './core/hours.ts';
-import { hasWiki, nearby, type Order, type Place, type Row } from './core/nearby.ts';
+import { CATEGORY_WEIGHT, hasWiki, nearby, type Order, type Place, type Row } from './core/nearby.ts';
 import { displayName, fold, phoneLanguage, uiLanguage, wikiLinks, type UiLang } from './core/text.ts';
 import { kindLabel, STRINGS } from './i18n.ts';
 import { CATEGORY_COLOR, categoryIcon, ICON, SCENE, TOWER } from './icons.ts';
@@ -519,16 +519,22 @@ function runSearch() {
   const raw = $<HTMLInputElement>('#q').value;
   const words = fold(raw).split(' ').filter(Boolean);
   if (!searchRows || !words.length) { out.innerHTML = ''; return; }
-  const hits: { i: number; rank: number }[] = [];
+  // Best match first: the whole name, then a name with a word that starts with the first word typed, then any match.
+  // Among equal matches, the lowest cost wins: the distance, plus 250 m for each word of the name beyond those typed,
+  // divided by the category weight of "most relevant". So "bazilika" at Deák tér finds the basilica 320 m away before its
+  // treasury (300 m, two more words), a souvenir shop named Bazilika, and another basilica 10 km away.
+  const ref = state.center ?? DEAK_TER;
+  const hits: { i: number; rank: number; cost: number }[] = [];
   for (let i = 0; i < searchRows.length && hits.length < 400; i++) {
     const f = searchFolded[i];
     if (!words.every((w) => f.includes(w))) continue;
     const name = fold(searchRows[i][0]);
-    const rank = name === words.join(' ') ? 0 : name.startsWith(words[0]) ? 1 : f.split(' ').some((x) => x.startsWith(words[0])) ? 2 : 3;
-    hits.push({ i, rank });
+    const rank = name === words.join(' ') ? 0 : f.split(' ').some((x) => x.startsWith(words[0])) ? 1 : 2;
+    const extra = Math.max(0, name.split(' ').length - words.length);
+    const d = distanceM(ref, { lat: searchRows[i][3], lon: searchRows[i][4] });
+    hits.push({ i, rank, cost: (d + 250 * extra) / CATEGORY_WEIGHT[searchRows[i][2]] });
   }
-  const ref = state.center ?? DEAK_TER;
-  hits.sort((a, b) => a.rank - b.rank || distanceM(ref, { lat: searchRows![a.i][3], lon: searchRows![a.i][4] }) - distanceM(ref, { lat: searchRows![b.i][3], lon: searchRows![b.i][4] }));
+  hits.sort((a, b) => a.rank - b.rank || a.cost - b.cost);
   out.innerHTML = hits.length
     ? hits.slice(0, 30).map(({ i }) => {
       const [name, alt, cat, lat, lon, id] = searchRows![i];
@@ -666,3 +672,13 @@ loadMeta()
     state.loadError = true;
     $('#intro .lead').textContent = t().loadError;
   });
+
+// A read-only view of what the list and the map show, for the end-to-end tests. It sends nothing and changes nothing.
+Object.defineProperty(window, 'kilato', {
+  value: Object.freeze({
+    rows: () => state.rows.map((r) => ({ id: r.place.id, lat: r.place.lat, lon: r.place.lon, cat: r.place.cat, wiki: !!r.place.wiki, distance: r.distance })),
+    center: () => (state.center ? { ...state.center } : null),
+    markers: () => [...markers.keys()],
+    mode: () => state.mode,
+  }),
+});

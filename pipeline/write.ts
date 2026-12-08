@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { CATEGORIES, type Category } from '../src/core/categories.ts';
-import { DATA_VERSION, toRecord, type CellFile, type Meta, type SearchRow } from '../src/core/data.ts';
+import { DATA_VERSION, toRecord, type CellFile, type Meta, type PlaceRecord, type SearchRow } from '../src/core/data.ts';
 import { cellKey, cellOf, type Polygon } from '../src/core/geo.ts';
 import type { Place } from '../src/core/nearby.ts';
 
@@ -38,17 +38,20 @@ export function writeData(outDir: string, places: Place[], boundary: Polygon[], 
   rmSync(join(outDir, 'cells'), { recursive: true, force: true });
   mkdirSync(join(outDir, 'cells'), { recursive: true });
   const sorted = [...places].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const cells = new Map<string, Place[]>();
+  // The cell comes from the coordinates as written (rounded to 5 decimals), so a place a few centimetres from a cell
+  // edge sits in the cell that the page computes for it.
+  const cells = new Map<string, PlaceRecord[]>();
   for (const p of sorted) {
-    const k = cellKey(cellOf(p));
+    const r = toRecord(p);
+    const k = cellKey(cellOf({ lat: r.y, lon: r.x }));
     if (!cells.has(k)) cells.set(k, []);
-    cells.get(k)!.push(p);
+    cells.get(k)!.push(r);
   }
   let bytes = 0, gzBytes = 0;
   let largest = { key: '', bytes: 0, gz: 0 };
   const cellCounts: Record<string, number> = {};
   for (const [k, list] of [...cells].sort()) {
-    const file: CellFile = { v: DATA_VERSION, cell: k, places: list.map(toRecord) };
+    const file: CellFile = { v: DATA_VERSION, cell: k, places: list };
     const text = JSON.stringify(file);
     writeFileSync(join(outDir, 'cells', `${k}.json`), text);
     const gz = gzipSync(text).length;
