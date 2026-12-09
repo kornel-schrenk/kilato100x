@@ -16,16 +16,47 @@ const TILE = readFileSync(join(FIXTURES, 'tile.png'));
 
 export type Recorded = { url: string; method: string; headers: Record<string, string>; body: string };
 
+/**
+ * The clock every test starts at: a working Tuesday, early afternoon in Budapest. Without it the tests would see a
+ * different city at the weekly publish run (Monday 04:17 or 05:17 in Budapest) than in the daytime, and on a holiday.
+ * test/e2e/clock.spec.ts runs the open-now checks again at night and on holidays.
+ */
+export const DEFAULT_CLOCK = '2026-12-08T13:00:00+01:00';
+
 type Fixtures = {
-  /** Days the data's dates are set back from now; the fixture's own dates would make the page look stale later. */
+  /** Where the page's clock starts (an ISO time); it then runs on as usual, so timers and throttles behave. null: the real clock. */
+  clockAt: string | null;
+  /** Milliseconds from the real clock to the page's clock, set from clockAt. */
+  clockShift: number;
+  /** Days the data's dates are set back from the page's now; the fixture's own dates would make the page look stale later. */
   dataAgeDays: number;
   net: { requests: Recorded[]; foreign: string[]; responses: { url: string; body: Buffer; type: string }[] };
 };
 
 export const test = base.extend<Fixtures>({
+  clockAt: [DEFAULT_CLOCK, { option: true }],
+  clockShift: [
+    async ({ context, clockAt }, use) => {
+      const shift = clockAt ? Date.parse(clockAt) - Date.now() : 0;
+      // Only Date moves: setTimeout, requestAnimationFrame and performance.now stay real, so nothing waits differently.
+      if (shift) {
+        await context.addInitScript((ms) => {
+          const Real = Date;
+          const Shifted = function (this: unknown, ...a: unknown[]) {
+            if (!new.target) return new Real(Real.now() + ms).toString();
+            return a.length ? new (Real as unknown as new (...b: unknown[]) => Date)(...a) : new Real(Real.now() + ms);
+          } as unknown as DateConstructor;
+          Object.defineProperties(Shifted, { now: { value: () => Real.now() + ms }, parse: { value: Real.parse }, UTC: { value: Real.UTC }, prototype: { value: Real.prototype } });
+          (globalThis as { Date: DateConstructor }).Date = Shifted;
+        }, shift);
+      }
+      await use(shift);
+    },
+    { auto: true },
+  ],
   dataAgeDays: [1, { option: true }],
   net: [
-    async ({ context, dataAgeDays }, use) => {
+    async ({ context, dataAgeDays, clockShift }, use) => {
       const requests: Recorded[] = [];
       const foreign: string[] = [];
       const responses: Fixtures['net']['responses'] = [];
@@ -46,7 +77,7 @@ export const test = base.extend<Fixtures>({
           }
           if (m[1] === 'meta.json') {
             const meta = JSON.parse(body.toString('utf8'));
-            const at = new Date(Date.now() - dataAgeDays * 86400_000).toISOString();
+            const at = new Date(Date.now() + clockShift - dataAgeDays * 86400_000).toISOString();
             meta.built = at;
             meta.osmDate = at;
             meta.wikiDate = at;

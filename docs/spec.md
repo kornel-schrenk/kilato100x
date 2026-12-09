@@ -89,8 +89,10 @@ When the phone says its fix may be more than 100 m off, the map draws a dashed r
 is rough (about N m)", with "Look around here" to pick the spot by hand. When location is refused, "Try location again"
 asks once more; refused again, the page says to allow it in the browser's site settings. When fixes stop coming while
 the page follows the phone (a metro, a tunnel, location switched off), the map says "Your position has not updated since
-10:42. The list is around that spot." with "Try location again", and the next fix takes the note away. While search or
-About is open,
+10:42. The list is around that spot." with "Try location again", and the next fix takes the note away. After any
+location error, and before the first fix, the location button asks the phone again rather than going back to an old
+fix, and the answer takes over from the spot. A fix that is not a position is ignored. These rules are the steps in
+`src/core/location.ts`, which `verify/location-check.mjs` explores state by state. While search or About is open,
 the page behind it is inert, so the keyboard and a screen reader stay in the dialog.
 
 ## Near here now
@@ -159,8 +161,11 @@ The page treats as unclear:
 
 - hours that do not mention `PH`, on a public holiday or on 24 December, and early the next morning while hours from the
   holiday evening would decide it ("Public holiday: hours not sure"): banks, offices and most shops are shut then
-  whatever their weekday hours say. A plain `24/7`, and a rule that names that very date (`Dec 25 off`), still answer;
-- a span that ends when it starts (`19:00-19:00`), which is far more often a typo than a whole day;
+  whatever their weekday hours say. A plain `24/7`, and a rule that names that very date (`Dec 25 off`), still answer,
+  and so do hours that began on an ordinary evening: a bar open "until 04:00" on 31 December is open at 00:30 on
+  1 January;
+- a span that ends when it starts (`19:00-19:00`), which is far more often a typo than a whole day. `00:00-24:00` (and
+  `00:00-00:00`) is the usual way to write a whole day, and is read as one;
 - school holidays (`SH`);
 - open ends (`18:00+`);
 - comments;

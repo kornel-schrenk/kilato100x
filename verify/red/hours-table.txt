@@ -1,22 +1,112 @@
 # made by 100x verify mutate
 # command: node --test test/unit/hours.test.ts
-# defect: src/core/hours.ts:334 compare: === becomes !==
+# defect: src/core/hours.ts:178 condition: from === 0 && (to === 0 || to === 1440) becomes true
 # exit: 1
-# digest: 8815c1b3e3c0ffba
-FAIL  hours-table. a planted defect made the check fail at src/core/hours.ts:334: compare: === becomes !== (exit 1)
+# digest: 75a3dfe36b42c819
+FAIL  hours-table. a planted defect made the check fail at src/core/hours.ts:178: condition: from === 0 && (to === 0 || to === 1440) becomes true (exit 1)
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
     actual: 'open',
     expected: 'unclear',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:142:3
-✖ hours 77: "Mo-Su 18:00-02:00" at 2026-12-27 20:00 is open (0.711195ms)
+test at test/unit/hours.test.ts:156:3
+✖ hours 87: "Mo-Su 08:00-20:00; PH 10:00-14:00" at 2026-12-24 11:00 is open (0.816083ms)
+  AssertionError [ERR_ASSERTION]: no closing time is guessed
+  + actual - expected
+  
+  + 1440
+  - undefined
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:160:39)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1440,
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:156:3
+✖ hours 88: "Mo-Su 18:00-02:00" at 2026-12-08 00:00 is open (3.670311ms)
+  AssertionError [ERR_ASSERTION]: reason: -
+  
+  'closed' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:158:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'closed',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:156:3
+✖ hours 90: "Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00" at 2026-12-13 03:59 is unclear (0.675974ms)
+  AssertionError [ERR_ASSERTION]: reason: -
+  + actual - expected
+  
+  + 'closed'
+  - 'unclear'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:158:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'closed',
+    expected: 'unclear',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:156:3
+✖ hours 95: "Mo-Fr 16:00-08:00; Sa-Su 00:00-24:00" at 2026-12-11 07:00 is open (0.83125ms)
+  AssertionError [ERR_ASSERTION]: reason: -
+  
+  'closed' !== 'open'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:158:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'closed',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:156:3
+✖ hours 96: "Mo-Su 18:00-04:00" at 2027-01-01 00:01 is open (0.837695ms)
   AssertionError [ERR_ASSERTION]: reason: public holiday
   
   'unclear' !== 'open'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:158:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
@@ -31,13 +121,13 @@ test at test/unit/hours.test.ts:142:3
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:142:3
-✖ hours 78: "Mo-Su 18:00-02:00" at 2026-12-28 01:00 is open (0.732399ms)
+test at test/unit/hours.test.ts:156:3
+✖ hours 100: "Th 18:00-04:00" at 2027-01-01 00:30 is open (0.841398ms)
   AssertionError [ERR_ASSERTION]: reason: public holiday
   
   'unclear' !== 'open'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:158:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
@@ -52,59 +142,13 @@ test at test/unit/hours.test.ts:142:3
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:142:3
-✖ hours 80: "Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00" at 2026-12-13 05:00 is closed (0.875638ms)
-  AssertionError [ERR_ASSERTION]: reason: public holiday
-  + actual - expected
-  
-  + 'unclear'
-  - 'closed'
-  
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
-      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
-      at Test.run (node:internal/test_runner/test:1432:25)
-      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
-      at Test.postRun (node:internal/test_runner/test:1572:19)
-      at Test.run (node:internal/test_runner/test:1497:12)
-      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: false,
-    code: 'ERR_ASSERTION',
-    actual: 'unclear',
-    expected: 'closed',
-    operator: 'strictEqual',
-    diff: 'simple'
-  }
-
-test at test/unit/hours.test.ts:142:3
-✖ hours 81: "Mo-Fr 08:00-18:00" at 2026-12-23 19:00 is closed (0.860231ms)
-  AssertionError [ERR_ASSERTION]: reason: public holiday
-  + actual - expected
-  
-  + 'unclear'
-  - 'closed'
-  
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
-      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
-      at Test.run (node:internal/test_runner/test:1432:25)
-      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
-      at Test.postRun (node:internal/test_runner/test:1572:19)
-      at Test.run (node:internal/test_runner/test:1497:12)
-      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: false,
-    code: 'ERR_ASSERTION',
-    actual: 'unclear',
-    expected: 'closed',
-    operator: 'strictEqual',
-    diff: 'simple'
-  }
-
-test at test/unit/hours.test.ts:142:3
-✖ hours 83: "24/7; Su off" at 2026-12-25 12:00 is unclear (1.657702ms)
+test at test/unit/hours.test.ts:156:3
+✖ hours 102: "Mo-Su 10:00-34:00" at 2026-12-08 12:00 is unclear (1.217653ms)
   AssertionError [ERR_ASSERTION]: reason: -
   
   'open' !== 'unclear'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:158:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
@@ -119,13 +163,13 @@ test at test/unit/hours.test.ts:142:3
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:142:3
-✖ hours 84: "08:00-18:00" at 2026-12-25 12:00 is unclear (0.709621ms)
+test at test/unit/hours.test.ts:156:3
+✖ hours 103: "Mo-Su 10:00-36:00" at 2026-12-08 12:00 is unclear (1.033507ms)
   AssertionError [ERR_ASSERTION]: reason: -
   
   'open' !== 'unclear'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:158:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
@@ -140,67 +184,23 @@ test at test/unit/hours.test.ts:142:3
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:142:3
-✖ hours 85: "Mo-Su 08:00-18:00; Dec 23-26 10:00-12:00" at 2026-12-25 11:00 is unclear (0.797954ms)
-  AssertionError [ERR_ASSERTION]: reason: -
-  
-  'open' !== 'unclear'
-  
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
-      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
-      at Test.run (node:internal/test_runner/test:1432:25)
-      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
-      at Test.postRun (node:internal/test_runner/test:1572:19)
-      at Test.run (node:internal/test_runner/test:1497:12)
-      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: false,
-    code: 'ERR_ASSERTION',
-    actual: 'open',
-    expected: 'unclear',
-    operator: 'strictEqual',
-    diff: 'simple'
-  }
-
-test at test/unit/hours.test.ts:142:3
-✖ hours 88: "Mo-Su 18:00-02:00" at 2026-12-08 00:00 is open (0.749991ms)
-  AssertionError [ERR_ASSERTION]: reason: public holiday
+test at test/unit/hours.test.ts:213:1
+✖ hours: hours that run on into a holiday close at that minute of the holiday, not a day later (1.52002ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   'unclear' !== 'open'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:215:10)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: false,
+    generatedMessage: true,
     code: 'ERR_ASSERTION',
     actual: 'unclear',
     expected: 'open',
-    operator: 'strictEqual',
-    diff: 'simple'
-  }
-
-test at test/unit/hours.test.ts:142:3
-✖ hours 89: "Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00" at 2026-12-13 04:00 is closed (0.881378ms)
-  AssertionError [ERR_ASSERTION]: reason: public holiday
-  + actual - expected
-  
-  + 'unclear'
-  - 'closed'
-  
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
-      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
-      at Test.run (node:internal/test_runner/test:1432:25)
-      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
-      at Test.postRun (node:internal/test_runner/test:1572:19)
-      at Test.run (node:internal/test_runner/test:1497:12)
-      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: false,
-    code: 'ERR_ASSERTION',
-    actual: 'unclear',
-    expected: 'closed',
     operator: 'strictEqual',
     diff: 'simple'
   }

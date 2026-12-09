@@ -58,7 +58,9 @@ request to any other host fails the test. Each test runs twice, as an Android ph
 The nearby list also has a property check. `node verify/nearby-check.mjs` runs the page's own list steps
 (`src/core/listing.ts`) through every state of a small model: 4 positions, 10 places, 3 categories, 2 orders and 5
 clock times. It checks that the list holds exactly the places within 1,000 m and that both orders hold. It also
-checks the scores against `docs/spec.md` and that "open" shows only when the hours give it. `verify/ledger.tsv`
+checks the scores against `docs/spec.md` and that "open" shows only when the hours give it. `node
+verify/location-check.mjs` does the same for where the list is centred (`src/core/location.ts`): following the phone,
+a picked spot, location errors, and what the note over the map says and offers in each state. `verify/ledger.tsv`
 lists each property with the command that checks it. `verify/mutation/` holds the reports of planted defects, so you
 can see which ones each check catches.
 

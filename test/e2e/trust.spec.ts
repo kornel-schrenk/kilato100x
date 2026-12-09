@@ -52,18 +52,37 @@ test.describe('location refused', () => {
 });
 
 test.describe('a position that stops coming', () => {
-  test('after a fix, an error says since when the position is old and offers to ask again; a new fix clears it', async ({ page }) => {
-    // A stand-in for the phone's location service: the test sends each fix and each error itself.
-    await page.addInitScript(([lat, lon]) => {
-      const w = window as unknown as { __ok?: (p: unknown) => void; __bad?: (e: unknown) => void; __fix: () => void; __fail: (code: number) => void; __asked: number };
+  // A stand-in for the phone's location service: the test sends each fix and each error itself.
+  const standIn = (page: import('@playwright/test').Page) => page.addInitScript(([lat, lon]) => {
+      const w = window as unknown as { __ok?: (p: unknown) => void; __bad?: (e: unknown) => void; __fix: () => void; __nan: () => void; __fail: (code: number) => void; __asked: number };
       w.__asked = 0;
-      const pos = () => ({ coords: { latitude: lat, longitude: lon, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() });
+      const pos = (la = lat, lo = lon) => ({ coords: { latitude: la, longitude: lo, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() });
       w.__fix = () => w.__ok?.(pos());
+      w.__nan = () => w.__ok?.(pos(NaN, NaN));
       w.__fail = (code) => w.__bad?.({ code, message: 'x', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
       const watch = (ok: (p: unknown) => void, bad?: (e: unknown) => void) => { w.__asked++; w.__ok = ok; w.__bad = bad; setTimeout(w.__fix, 30); return w.__asked; };
       const geo = { getCurrentPosition: watch, watchPosition: watch, clearWatch: () => {} };
       Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get: () => geo });
     }, [DEAK.latitude, DEAK.longitude]);
+
+  test('a fix that is not a position changes nothing and throws nothing', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await standIn(page);
+    await page.goto('./');
+    await page.locator('#btn-start').click();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
+    const before = { center: await center(page), count: await page.locator('#count').textContent() };
+    await page.evaluate(() => (window as unknown as { __nan: () => void }).__nan());
+    await page.waitForTimeout(500);
+    expect(errors).toEqual([]);
+    expect(await center(page)).toEqual(before.center);
+    await expect(page.locator('#count')).toHaveText(before.count!);
+    await expect(page.locator('.map-note')).toBeHidden();
+  });
+
+  test('after a fix, an error says since when the position is old and offers to ask again; a new fix clears it', async ({ page }) => {
+    await standIn(page);
     await page.goto('./');
     await page.locator('#btn-start').click();
     await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
@@ -380,6 +399,26 @@ test.describe('search on a Hungarian phone', () => {
     await expect(km).toBeVisible();
     await expect(km).toHaveText(/^\d+(,\d)?km$/);
     expect(await page.locator('#search-results .dist', { hasText: /\d\.\dkm/ }).count()).toBe(0);
+  });
+});
+
+test.describe('a filtered list on a small phone', () => {
+  test.use({ geolocation: DEAK, permissions: ['geolocation'], viewport: { width: 360, height: 640 } });
+  test('Sights in "Most relevant" zooms to its first places too, not out to the whole kilometre', async ({ page }) => {
+    await openAt(page);
+    await page.locator('#chips [data-cat=sights]').click();
+    await page.locator('[data-order=relevant]').click();
+    await page.waitForTimeout(600);
+    const all = await rows(page);
+    expect(all.length).toBeLessThan(400); // under the row count that capped the zoom before
+    const v = await view(page);
+    const c = (await center(page))!;
+    const halfWide = metres(c, { lat: c.lat, lon: v.east });
+    const halfHigh = metres(c, { lat: v.north, lon: c.lon });
+    expect(Math.min(halfWide, halfHigh)).toBeLessThan(750);
+    const top = all.slice(0, 15);
+    const inView = top.filter((r) => r.lat < v.north && r.lat > v.south && r.lon > v.west && r.lon < v.east).length;
+    expect(inView).toBeGreaterThanOrEqual(10);
   });
 });
 

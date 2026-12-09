@@ -1,0 +1,8 @@
+# made by 100x verify mutate
+# command: node verify/location-check.mjs
+# defect: src/core/location.ts:42 word: 'idle' becomes 'denied'
+# exit: 2
+# digest: fff6e2152d4f5671
+FAIL  location-pre. a planted defect made the check fail at src/core/location.ts:42: word: 'idle' becomes 'denied' (exit 2)
+The model cannot be read.
+  init threw: the first state is {"mode":"none","gps":"denied","watching":false,"lastFix":null,"lastFixAt":0,"accuracy":0,"firstFix":true,"fellBack":false,"lookAway":false,"askedAgain":false,"spotTouched":false}, the spec says {"mode":"none","gps":"idle","watching":false,"lastFix":null,"lastFixAt":0,"accuracy":0,"firstFix":true,"fellBack":false,"lookAway":false,"askedAgain":false,"spotTouched":false}

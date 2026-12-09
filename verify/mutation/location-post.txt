@@ -1,0 +1,527 @@
+$ node verify/location-check.mjs
+mutate location-post
+files src/core/location.ts
+planted 400 of 856 possible edits (sampled, seed 1, at most 400).
+killed    292. The check failed on a planted defect.
+survived  108. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     292 of 400 caught of the defects that ran, 73%.
+
+survivors. Each is a defect the check did not notice.
+  src/core/location.ts:11  word: 'none' becomes 'gps'
+  src/core/location.ts:11  word: 'none' becomes 'ok'
+  src/core/location.ts:11  word: 'none' becomes 'denied'
+  src/core/location.ts:11  word: 'gps' becomes 'ok'
+  src/core/location.ts:11  word: 'gps' becomes 'denied'
+  src/core/location.ts:11  word: 'manual' becomes 'gps'
+  src/core/location.ts:11  word: 'manual' becomes 'locating'
+  src/core/location.ts:11  word: 'manual' becomes 'denied'
+  src/core/location.ts:12  word: 'idle' becomes 'ok'
+  src/core/location.ts:12  word: 'idle' becomes 'denied'
+  src/core/location.ts:12  word: 'locating' becomes 'denied'
+  src/core/location.ts:12  word: 'ok' becomes 'manual'
+  src/core/location.ts:12  word: 'ok' becomes 'idle'
+  src/core/location.ts:12  word: 'ok' becomes 'locating'
+  src/core/location.ts:12  word: 'denied' becomes 'none'
+  src/core/location.ts:12  word: 'denied' becomes 'manual'
+  src/core/location.ts:12  word: 'denied' becomes 'locating'
+  src/core/location.ts:12  word: 'denied' becomes 'ok'
+  src/core/location.ts:12  word: 'unavailable' becomes 'gps'
+  src/core/location.ts:12  word: 'unavailable' becomes 'manual'
+  src/core/location.ts:12  word: 'unavailable' becomes 'idle'
+  src/core/location.ts:12  word: 'unavailable' becomes 'locating'
+  src/core/location.ts:12  word: 'lost' becomes 'gps'
+  src/core/location.ts:12  word: 'lost' becomes 'manual'
+  src/core/location.ts:12  word: 'lost' becomes 'locating'
+  src/core/location.ts:48  word: 'none' becomes 'gps'
+  src/core/location.ts:48  word: 'none' becomes 'manual'
+  src/core/location.ts:48  word: 'none' becomes 'locating'
+  src/core/location.ts:48  word: 'none' becomes 'ok'
+  src/core/location.ts:48  word: 'none' becomes 'denied'
+  src/core/location.ts:48  word: 'fall-back' becomes 'manual'
+  src/core/location.ts:54  word: 'none' becomes 'idle'
+  src/core/location.ts:54  word: 'none' becomes 'denied'
+  src/core/location.ts:54  word: 'fall-back' becomes 'gps'
+  src/core/location.ts:54  word: 'fall-back' becomes 'manual'
+  src/core/location.ts:54  word: 'fall-back' becomes 'locating'
+  src/core/location.ts:55  word: 'none' becomes 'manual'
+  src/core/location.ts:55  word: 'none' becomes 'locating'
+  src/core/location.ts:65  word: 'ignore' becomes 'none'
+  src/core/location.ts:65  word: 'keep-spot' becomes 'gps'
+  src/core/location.ts:65  word: 'keep-spot' becomes 'manual'
+  src/core/location.ts:65  word: 'keep-spot' becomes 'locating'
+  src/core/location.ts:65  word: 'take-over' becomes 'none'
+  src/core/location.ts:65  word: 'take-over' becomes 'gps'
+  src/core/location.ts:65  word: 'take-over' becomes 'manual'
+  src/core/location.ts:65  word: 'take-over' becomes 'ok'
+  src/core/location.ts:65  word: 'first' becomes 'none'
+  src/core/location.ts:65  word: 'first' becomes 'manual'
+  src/core/location.ts:65  word: 'first' becomes 'locating'
+  src/core/location.ts:65  word: 'first' becomes 'ok'
+  src/core/location.ts:65  word: 'follow' becomes 'gps'
+  src/core/location.ts:72  compare: > becomes >=
+  src/core/location.ts:72  number: 0 becomes 1
+  src/core/location.ts:84  word: 'denied' becomes 'none'
+  src/core/location.ts:84  word: 'unavailable' becomes 'none'
+  src/core/location.ts:84  word: 'unavailable' becomes 'idle'
+  src/core/location.ts:84  word: 'unavailable' becomes 'locating'
+  src/core/location.ts:84  word: 'unavailable' becomes 'ok'
+  src/core/location.ts:84  word: 'none' becomes 'gps'
+  src/core/location.ts:84  word: 'none' becomes 'manual'
+  src/core/location.ts:84  word: 'none' becomes 'locating'
+  src/core/location.ts:84  word: 'fall-back' becomes 'locating'
+  src/core/location.ts:84  word: 'fall-back' becomes 'ok'
+  src/core/location.ts:89  operand: delete s.mode === 'manual' &&
+  src/core/location.ts:108  word: 'none' becomes 'gps'
+  src/core/location.ts:108  word: 'none' becomes 'locating'
+  src/core/location.ts:108  word: 'none' becomes 'denied'
+  src/core/location.ts:108  word: 'ask' becomes 'gps'
+  src/core/location.ts:108  word: 'ask' becomes 'idle'
+  src/core/location.ts:108  word: 'ask' becomes 'locating'
+  src/core/location.ts:108  word: 'refit' becomes 'ok'
+  src/core/location.ts:108  word: 'return' becomes 'none'
+  src/core/location.ts:109  word: 'none' becomes 'manual'
+  src/core/location.ts:109  word: 'none' becomes 'idle'
+  src/core/location.ts:109  word: 'none' becomes 'locating'
+  src/core/location.ts:109  word: 'none' becomes 'denied'
+  src/core/location.ts:129  word: 'none' becomes 'idle'
+  src/core/location.ts:129  word: 'none' becomes 'locating'
+  src/core/location.ts:129  word: 'none' becomes 'ok'
+  src/core/location.ts:129  word: 'close' becomes 'none'
+  src/core/location.ts:129  word: 'pan' becomes 'none'
+  src/core/location.ts:129  word: 'pan' becomes 'ok'
+  src/core/location.ts:130  word: 'none' becomes 'denied'
+  src/core/location.ts:135  word: 'locating' becomes 'idle'
+  src/core/location.ts:135  word: 'locating' becomes 'denied'
+  src/core/location.ts:135  word: 'lost' becomes 'none'
+  src/core/location.ts:135  word: 'lost' becomes 'gps'
+  src/core/location.ts:135  word: 'lost' becomes 'manual'
+  src/core/location.ts:135  word: 'lost' becomes 'idle'
+  src/core/location.ts:135  word: 'lost' becomes 'locating'
+  src/core/location.ts:135  word: 'deniedSettings' becomes 'none'
+  src/core/location.ts:135  word: 'deniedSettings' becomes 'gps'
+  src/core/location.ts:135  word: 'deniedSettings' becomes 'manual'
+  src/core/location.ts:135  word: 'deniedSettings' becomes 'ok'
+  src/core/location.ts:135  word: 'gpsOff' becomes 'idle'
+  src/core/location.ts:135  word: 'denied' becomes 'idle'
+  src/core/location.ts:135  word: 'unavailable' becomes 'gps'
+  src/core/location.ts:135  word: 'unavailable' becomes 'manual'
+  src/core/location.ts:135  word: 'unavailable' becomes 'ok'
+  src/core/location.ts:135  word: 'manual' becomes 'none'
+  src/core/location.ts:135  word: 'manual' becomes 'gps'
+  src/core/location.ts:135  word: 'manual' becomes 'idle'
+  src/core/location.ts:135  word: 'manual' becomes 'locating'
+  src/core/location.ts:135  word: 'rough' becomes 'none'
+  src/core/location.ts:135  word: 'rough' becomes 'manual'
+  src/core/location.ts:135  word: 'rough' becomes 'locating'
+  src/core/location.ts:135  word: 'rough' becomes 'ok'
+  src/core/location.ts:150  operand: delete following &&
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/core/location.ts:11  word: 'none' becomes 'gps'
+  survived  src/core/location.ts:11  word: 'none' becomes 'ok'
+  survived  src/core/location.ts:11  word: 'none' becomes 'denied'
+  survived  src/core/location.ts:11  word: 'gps' becomes 'ok'
+  survived  src/core/location.ts:11  word: 'gps' becomes 'denied'
+  survived  src/core/location.ts:11  word: 'manual' becomes 'gps'
+  survived  src/core/location.ts:11  word: 'manual' becomes 'locating'
+  survived  src/core/location.ts:11  word: 'manual' becomes 'denied'
+  survived  src/core/location.ts:12  word: 'idle' becomes 'ok'
+  survived  src/core/location.ts:12  word: 'idle' becomes 'denied'
+  survived  src/core/location.ts:12  word: 'locating' becomes 'denied'
+  survived  src/core/location.ts:12  word: 'ok' becomes 'manual'
+  survived  src/core/location.ts:12  word: 'ok' becomes 'idle'
+  survived  src/core/location.ts:12  word: 'ok' becomes 'locating'
+  survived  src/core/location.ts:12  word: 'denied' becomes 'none'
+  survived  src/core/location.ts:12  word: 'denied' becomes 'manual'
+  survived  src/core/location.ts:12  word: 'denied' becomes 'locating'
+  survived  src/core/location.ts:12  word: 'denied' becomes 'ok'
+  survived  src/core/location.ts:12  word: 'unavailable' becomes 'gps'
+  survived  src/core/location.ts:12  word: 'unavailable' becomes 'manual'
+  survived  src/core/location.ts:12  word: 'unavailable' becomes 'idle'
+  survived  src/core/location.ts:12  word: 'unavailable' becomes 'locating'
+  survived  src/core/location.ts:12  word: 'lost' becomes 'gps'
+  survived  src/core/location.ts:12  word: 'lost' becomes 'manual'
+  survived  src/core/location.ts:12  word: 'lost' becomes 'locating'
+  killed    src/core/location.ts:42  word: 'none' becomes 'ok'. exit 2
+  killed    src/core/location.ts:42  word: 'idle' becomes 'none'. exit 2
+  killed    src/core/location.ts:42  word: 'idle' becomes 'gps'. exit 2
+  killed    src/core/location.ts:42  word: 'idle' becomes 'manual'. exit 2
+  killed    src/core/location.ts:42  word: 'idle' becomes 'locating'. exit 2
+  killed    src/core/location.ts:42  word: 'idle' becomes 'ok'. exit 2
+  killed    src/core/location.ts:42  number: 0 becomes 1. exit 2
+  killed    src/core/location.ts:42  boolean: false becomes true. exit 2
+  killed    src/core/location.ts:42  boolean: false becomes true. exit 2
+  killed    src/core/location.ts:42  boolean: false becomes true. exit 2
+  killed    src/core/location.ts:45  compare: < becomes <=. exit 1
+  survived  src/core/location.ts:48  word: 'none' becomes 'gps'
+  survived  src/core/location.ts:48  word: 'none' becomes 'manual'
+  survived  src/core/location.ts:48  word: 'none' becomes 'locating'
+  survived  src/core/location.ts:48  word: 'none' becomes 'ok'
+  survived  src/core/location.ts:48  word: 'none' becomes 'denied'
+  survived  src/core/location.ts:48  word: 'fall-back' becomes 'manual'
+  killed    src/core/location.ts:49  condition: !geo becomes false. exit 1
+  killed    src/core/location.ts:49  word: 'unavailable' becomes 'idle'. exit 1
+  killed    src/core/location.ts:49  word: 'unavailable' becomes 'locating'. exit 1
+  killed    src/core/location.ts:50  word: 'locating' becomes 'none'. exit 1
+  killed    src/core/location.ts:50  word: 'locating' becomes 'manual'. exit 1
+  killed    src/core/location.ts:50  word: 'locating' becomes 'ok'. exit 1
+  killed    src/core/location.ts:50  boolean: true becomes false. exit 1
+  killed    src/core/location.ts:50  word: 'none' becomes 'manual'. exit 1
+  killed    src/core/location.ts:50  word: 'none' becomes 'ok'. exit 1
+  killed    src/core/location.ts:50  word: 'none' becomes 'denied'. exit 1
+  killed    src/core/location.ts:54  compare: < becomes <=. exit 1
+  survived  src/core/location.ts:54  word: 'none' becomes 'idle'
+  survived  src/core/location.ts:54  word: 'none' becomes 'denied'
+  survived  src/core/location.ts:54  word: 'fall-back' becomes 'gps'
+  survived  src/core/location.ts:54  word: 'fall-back' becomes 'manual'
+  survived  src/core/location.ts:54  word: 'fall-back' becomes 'locating'
+  killed    src/core/location.ts:55  condition: s.mode !== 'none' becomes false. exit 1
+  killed    src/core/location.ts:55  word: 'none' becomes 'idle'. exit 1
+  killed    src/core/location.ts:55  word: 'none' becomes 'locating'. exit 1
+  killed    src/core/location.ts:55  word: 'none' becomes 'denied'. exit 1
+  survived  src/core/location.ts:55  word: 'none' becomes 'manual'
+  survived  src/core/location.ts:55  word: 'none' becomes 'locating'
+  killed    src/core/location.ts:65  compare: < becomes <=. exit 1
+  survived  src/core/location.ts:65  word: 'ignore' becomes 'none'
+  survived  src/core/location.ts:65  word: 'keep-spot' becomes 'gps'
+  survived  src/core/location.ts:65  word: 'keep-spot' becomes 'manual'
+  survived  src/core/location.ts:65  word: 'keep-spot' becomes 'locating'
+  survived  src/core/location.ts:65  word: 'take-over' becomes 'none'
+  survived  src/core/location.ts:65  word: 'take-over' becomes 'gps'
+  survived  src/core/location.ts:65  word: 'take-over' becomes 'manual'
+  survived  src/core/location.ts:65  word: 'take-over' becomes 'ok'
+  survived  src/core/location.ts:65  word: 'first' becomes 'none'
+  survived  src/core/location.ts:65  word: 'first' becomes 'manual'
+  survived  src/core/location.ts:65  word: 'first' becomes 'locating'
+  survived  src/core/location.ts:65  word: 'first' becomes 'ok'
+  survived  src/core/location.ts:65  word: 'follow' becomes 'gps'
+  killed    src/core/location.ts:66  condition: !s.watching || !Number.isFinite(f.lat) || !Number.isFinite(f.lon) becomes true. exit 1
+  killed    src/core/location.ts:66  condition: !s.watching || !Number.isFinite(f.lat) || !Number.isFinite(f.lon) becomes false. exit 1
+  killed    src/core/location.ts:66  operand: delete !s.watching ||. exit 1
+  killed    src/core/location.ts:66  operand: delete || !Number.isFinite(f.lat). exit 1
+  killed    src/core/location.ts:66  operand: delete || !Number.isFinite(f.lon). exit 1
+  killed    src/core/location.ts:66  logic: || becomes &&. exit 1
+  killed    src/core/location.ts:66  word: 'ignore' becomes 'none'. exit 1
+  killed    src/core/location.ts:66  word: 'ignore' becomes 'gps'. exit 1
+  killed    src/core/location.ts:66  word: 'ignore' becomes 'manual'. exit 1
+  killed    src/core/location.ts:69  word: 'ok' becomes 'locating'. exit 1
+  survived  src/core/location.ts:72  compare: > becomes >=
+  survived  src/core/location.ts:72  number: 0 becomes 1
+  killed    src/core/location.ts:75  condition: s.mode === 'manual' && !s.fellBack becomes true. exit 1
+  killed    src/core/location.ts:75  condition: s.mode === 'manual' && !s.fellBack becomes false. exit 1
+  killed    src/core/location.ts:75  operand: delete && !s.fellBack. exit 1
+  killed    src/core/location.ts:75  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:75  word: 'manual' becomes 'gps'. exit 1
+  killed    src/core/location.ts:75  word: 'manual' becomes 'idle'. exit 1
+  killed    src/core/location.ts:75  word: 'manual' becomes 'locating'. exit 1
+  killed    src/core/location.ts:76  word: 'manual' becomes 'locating'. exit 1
+  killed    src/core/location.ts:76  word: 'take-over' becomes 'none'. exit 1
+  killed    src/core/location.ts:76  word: 'take-over' becomes 'gps'. exit 1
+  killed    src/core/location.ts:76  word: 'first' becomes 'none'. exit 1
+  killed    src/core/location.ts:76  word: 'first' becomes 'ok'. exit 1
+  killed    src/core/location.ts:76  word: 'follow' becomes 'gps'. exit 1
+  killed    src/core/location.ts:77  word: 'gps' becomes 'ok'. exit 1
+  killed    src/core/location.ts:77  boolean: false becomes true. exit 1
+  survived  src/core/location.ts:84  word: 'denied' becomes 'none'
+  survived  src/core/location.ts:84  word: 'unavailable' becomes 'none'
+  survived  src/core/location.ts:84  word: 'unavailable' becomes 'idle'
+  survived  src/core/location.ts:84  word: 'unavailable' becomes 'locating'
+  survived  src/core/location.ts:84  word: 'unavailable' becomes 'ok'
+  killed    src/core/location.ts:84  compare: < becomes <=. exit 1
+  survived  src/core/location.ts:84  word: 'none' becomes 'gps'
+  survived  src/core/location.ts:84  word: 'none' becomes 'manual'
+  survived  src/core/location.ts:84  word: 'none' becomes 'locating'
+  survived  src/core/location.ts:84  word: 'fall-back' becomes 'locating'
+  survived  src/core/location.ts:84  word: 'fall-back' becomes 'ok'
+  killed    src/core/location.ts:85  condition: status !== 'denied' && status !== 'unavailable' becomes true. exit 1
+  killed    src/core/location.ts:85  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:85  word: 'denied' becomes 'manual'. exit 1
+  killed    src/core/location.ts:85  word: 'denied' becomes 'idle'. exit 1
+  killed    src/core/location.ts:85  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:85  compare: !== becomes ===. exit 1
+  killed    src/core/location.ts:85  word: 'unavailable' becomes 'none'. exit 1
+  killed    src/core/location.ts:85  word: 'unavailable' becomes 'gps'. exit 1
+  killed    src/core/location.ts:85  word: 'unavailable' becomes 'manual'. exit 1
+  killed    src/core/location.ts:85  word: 'unavailable' becomes 'idle'. exit 1
+  killed    src/core/location.ts:85  word: 'unavailable' becomes 'locating'. exit 1
+  killed    src/core/location.ts:85  word: 'unavailable' becomes 'ok'. exit 1
+  killed    src/core/location.ts:85  throw: delete throw new Error(`not a location error: ${String(status)}`);. exit 1
+  killed    src/core/location.ts:86  word: 'unavailable' becomes 'gps'. exit 1
+  killed    src/core/location.ts:86  word: 'unavailable' becomes 'ok'. exit 1
+  killed    src/core/location.ts:86  word: 'gps' becomes 'idle'. exit 1
+  killed    src/core/location.ts:86  word: 'gps' becomes 'locating'. exit 1
+  killed    src/core/location.ts:86  word: 'gps' becomes 'ok'. exit 1
+  killed    src/core/location.ts:86  word: 'gps' becomes 'denied'. exit 1
+  killed    src/core/location.ts:86  word: 'lost' becomes 'none'. exit 1
+  killed    src/core/location.ts:86  word: 'lost' becomes 'idle'. exit 1
+  killed    src/core/location.ts:86  word: 'lost' becomes 'locating'. exit 1
+  killed    src/core/location.ts:86  word: 'lost' becomes 'ok'. exit 1
+  killed    src/core/location.ts:87  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:87  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:87  word: 'denied' becomes 'idle'. exit 1
+  killed    src/core/location.ts:87  word: 'denied' becomes 'locating'. exit 1
+  killed    src/core/location.ts:87  boolean: false becomes true. exit 1
+  killed    src/core/location.ts:88  condition: s.mode === 'none' becomes true. exit 1
+  killed    src/core/location.ts:88  condition: s.mode === 'none' becomes false. exit 1
+  killed    src/core/location.ts:88  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:88  word: 'none' becomes 'locating'. exit 1
+  killed    src/core/location.ts:88  word: 'none' becomes 'denied'. exit 1
+  killed    src/core/location.ts:88  boolean: true becomes false. exit 1
+  killed    src/core/location.ts:88  word: 'fall-back' becomes 'none'. exit 1
+  killed    src/core/location.ts:88  word: 'fall-back' becomes 'locating'. exit 1
+  killed    src/core/location.ts:89  condition: s.mode === 'manual' && status === 'denied' becomes false. exit 1
+  survived  src/core/location.ts:89  operand: delete s.mode === 'manual' &&
+  killed    src/core/location.ts:89  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:89  word: 'manual' becomes 'idle'. exit 1
+  killed    src/core/location.ts:89  word: 'manual' becomes 'denied'. exit 1
+  killed    src/core/location.ts:89  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:89  word: 'denied' becomes 'locating'. exit 1
+  killed    src/core/location.ts:89  word: 'denied' becomes 'ok'. exit 1
+  killed    src/core/location.ts:89  boolean: false becomes true. exit 1
+  killed    src/core/location.ts:89  word: 'none' becomes 'manual'. exit 1
+  killed    src/core/location.ts:89  word: 'none' becomes 'idle'. exit 1
+  killed    src/core/location.ts:89  word: 'none' becomes 'locating'. exit 1
+  killed    src/core/location.ts:90  word: 'none' becomes 'gps'. exit 1
+  killed    src/core/location.ts:90  word: 'none' becomes 'idle'. exit 1
+  killed    src/core/location.ts:90  word: 'none' becomes 'ok'. exit 1
+  killed    src/core/location.ts:95  word: 'manual' becomes 'idle'. exit 1
+  killed    src/core/location.ts:95  word: 'manual' becomes 'ok'. exit 1
+  killed    src/core/location.ts:95  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:95  compare: !== becomes ===. exit 1
+  killed    src/core/location.ts:95  word: 'denied' becomes 'none'. exit 1
+  killed    src/core/location.ts:95  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:95  word: 'denied' becomes 'idle'. exit 1
+  killed    src/core/location.ts:95  boolean: false becomes true. exit 1
+  killed    src/core/location.ts:95  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:95  word: 'manual' becomes 'none'. exit 1
+  killed    src/core/location.ts:95  word: 'manual' becomes 'idle'. exit 1
+  killed    src/core/location.ts:95  word: 'manual' becomes 'locating'. exit 1
+  killed    src/core/location.ts:95  boolean: false becomes true. exit 1
+  survived  src/core/location.ts:108  word: 'none' becomes 'gps'
+  survived  src/core/location.ts:108  word: 'none' becomes 'locating'
+  survived  src/core/location.ts:108  word: 'none' becomes 'denied'
+  survived  src/core/location.ts:108  word: 'ask' becomes 'gps'
+  survived  src/core/location.ts:108  word: 'ask' becomes 'idle'
+  survived  src/core/location.ts:108  word: 'ask' becomes 'locating'
+  survived  src/core/location.ts:108  word: 'refit' becomes 'ok'
+  survived  src/core/location.ts:108  word: 'return' becomes 'none'
+  killed    src/core/location.ts:109  condition: s.mode === 'none' becomes true. exit 1
+  killed    src/core/location.ts:109  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:109  word: 'none' becomes 'gps'. exit 1
+  killed    src/core/location.ts:109  word: 'none' becomes 'manual'. exit 1
+  killed    src/core/location.ts:109  word: 'none' becomes 'locating'. exit 1
+  killed    src/core/location.ts:109  word: 'none' becomes 'ok'. exit 1
+  survived  src/core/location.ts:109  word: 'none' becomes 'manual'
+  survived  src/core/location.ts:109  word: 'none' becomes 'idle'
+  survived  src/core/location.ts:109  word: 'none' becomes 'locating'
+  survived  src/core/location.ts:109  word: 'none' becomes 'denied'
+  killed    src/core/location.ts:110  condition: s.gps === 'denied' || s.gps === 'lost' || s.gps === 'unavailable' || !s.lastFix becomes false. exit 1
+  killed    src/core/location.ts:110  operand: delete s.gps === 'denied' ||. exit 1
+  killed    src/core/location.ts:110  operand: delete || s.gps === 'lost'. exit 1
+  killed    src/core/location.ts:110  operand: delete || s.gps === 'unavailable'. exit 1
+  killed    src/core/location.ts:110  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:110  word: 'denied' becomes 'idle'. exit 1
+  killed    src/core/location.ts:110  word: 'denied' becomes 'locating'. exit 1
+  killed    src/core/location.ts:110  word: 'lost' becomes 'gps'. exit 1
+  killed    src/core/location.ts:110  word: 'lost' becomes 'manual'. exit 1
+  killed    src/core/location.ts:110  word: 'lost' becomes 'idle'. exit 1
+  killed    src/core/location.ts:110  word: 'lost' becomes 'locating'. exit 1
+  killed    src/core/location.ts:110  logic: || becomes &&. exit 1
+  killed    src/core/location.ts:110  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:110  word: 'unavailable' becomes 'none'. exit 1
+  killed    src/core/location.ts:110  word: 'unavailable' becomes 'gps'. exit 1
+  killed    src/core/location.ts:110  word: 'unavailable' becomes 'idle'. exit 1
+  killed    src/core/location.ts:110  word: 'unavailable' becomes 'ok'. exit 1
+  killed    src/core/location.ts:111  logic: || becomes &&. exit 1
+  killed    src/core/location.ts:111  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:111  word: 'denied' becomes 'manual'. exit 1
+  killed    src/core/location.ts:111  word: 'denied' becomes 'locating'. exit 1
+  killed    src/core/location.ts:111  word: 'denied' becomes 'ok'. exit 1
+  killed    src/core/location.ts:111  word: 'manual' becomes 'none'. exit 1
+  killed    src/core/location.ts:111  word: 'manual' becomes 'gps'. exit 1
+  killed    src/core/location.ts:111  word: 'manual' becomes 'locating'. exit 1
+  killed    src/core/location.ts:111  boolean: false becomes true. exit 1
+  killed    src/core/location.ts:112  word: 'ask' becomes 'manual'. exit 1
+  killed    src/core/location.ts:112  word: 'ask' becomes 'idle'. exit 1
+  killed    src/core/location.ts:112  word: 'ask' becomes 'locating'. exit 1
+  killed    src/core/location.ts:112  word: 'ask' becomes 'ok'. exit 1
+  killed    src/core/location.ts:114  word: 'gps' becomes 'none'. exit 1
+  killed    src/core/location.ts:114  word: 'gps' becomes 'manual'. exit 1
+  killed    src/core/location.ts:114  word: 'gps' becomes 'idle'. exit 1
+  killed    src/core/location.ts:114  word: 'gps' becomes 'ok'. exit 1
+  killed    src/core/location.ts:114  word: 'gps' becomes 'denied'. exit 1
+  killed    src/core/location.ts:114  word: 'refit' becomes 'none'. exit 1
+  killed    src/core/location.ts:114  word: 'refit' becomes 'locating'. exit 1
+  killed    src/core/location.ts:115  word: 'gps' becomes 'none'. exit 1
+  killed    src/core/location.ts:115  word: 'gps' becomes 'manual'. exit 1
+  killed    src/core/location.ts:115  word: 'gps' becomes 'idle'. exit 1
+  killed    src/core/location.ts:115  word: 'gps' becomes 'denied'. exit 1
+  killed    src/core/location.ts:115  word: 'return' becomes 'gps'. exit 1
+  killed    src/core/location.ts:115  word: 'return' becomes 'manual'. exit 1
+  killed    src/core/location.ts:115  word: 'return' becomes 'idle'. exit 1
+  killed    src/core/location.ts:115  word: 'return' becomes 'locating'. exit 1
+  killed    src/core/location.ts:120  condition: s.mode === 'none' becomes true. exit 1
+  killed    src/core/location.ts:120  condition: s.mode === 'none' becomes false. exit 1
+  killed    src/core/location.ts:120  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:120  word: 'none' becomes 'manual'. exit 1
+  killed    src/core/location.ts:120  word: 'none' becomes 'locating'. exit 1
+  killed    src/core/location.ts:120  word: 'none' becomes 'denied'. exit 1
+  killed    src/core/location.ts:121  condition: s.mode === 'gps' becomes true. exit 1
+  killed    src/core/location.ts:121  word: 'gps' becomes 'none'. exit 1
+  killed    src/core/location.ts:121  word: 'gps' becomes 'ok'. exit 1
+  killed    src/core/location.ts:121  word: 'gps' becomes 'denied'. exit 1
+  killed    src/core/location.ts:121  boolean: true becomes false. exit 1
+  killed    src/core/location.ts:122  boolean: false becomes true. exit 1
+  survived  src/core/location.ts:129  word: 'none' becomes 'idle'
+  survived  src/core/location.ts:129  word: 'none' becomes 'locating'
+  survived  src/core/location.ts:129  word: 'none' becomes 'ok'
+  survived  src/core/location.ts:129  word: 'close' becomes 'none'
+  survived  src/core/location.ts:129  word: 'pan' becomes 'none'
+  survived  src/core/location.ts:129  word: 'pan' becomes 'ok'
+  killed    src/core/location.ts:130  condition: s.mode === 'none' becomes false. exit 1
+  killed    src/core/location.ts:130  word: 'none' becomes 'idle'. exit 1
+  killed    src/core/location.ts:130  word: 'none' becomes 'locating'. exit 1
+  killed    src/core/location.ts:130  word: 'none' becomes 'denied'. exit 1
+  survived  src/core/location.ts:130  word: 'none' becomes 'denied'
+  killed    src/core/location.ts:131  condition: s.mode === 'gps' becomes false. exit 1
+  killed    src/core/location.ts:131  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:131  word: 'gps' becomes 'ok'. exit 1
+  killed    src/core/location.ts:131  word: 'close' becomes 'gps'. exit 1
+  killed    src/core/location.ts:131  word: 'close' becomes 'idle'. exit 1
+  killed    src/core/location.ts:131  word: 'close' becomes 'ok'. exit 1
+  killed    src/core/location.ts:132  boolean: false becomes true. exit 1
+  killed    src/core/location.ts:132  boolean: true becomes false. exit 1
+  killed    src/core/location.ts:132  word: 'pan' becomes 'gps'. exit 1
+  killed    src/core/location.ts:132  word: 'pan' becomes 'manual'. exit 1
+  killed    src/core/location.ts:132  word: 'pan' becomes 'idle'. exit 1
+  killed    src/core/location.ts:132  word: 'pan' becomes 'locating'. exit 1
+  killed    src/core/location.ts:132  word: 'pan' becomes 'ok'. exit 1
+  survived  src/core/location.ts:135  word: 'locating' becomes 'idle'
+  survived  src/core/location.ts:135  word: 'locating' becomes 'denied'
+  survived  src/core/location.ts:135  word: 'lost' becomes 'none'
+  survived  src/core/location.ts:135  word: 'lost' becomes 'gps'
+  survived  src/core/location.ts:135  word: 'lost' becomes 'manual'
+  survived  src/core/location.ts:135  word: 'lost' becomes 'idle'
+  survived  src/core/location.ts:135  word: 'lost' becomes 'locating'
+  survived  src/core/location.ts:135  word: 'deniedSettings' becomes 'none'
+  survived  src/core/location.ts:135  word: 'deniedSettings' becomes 'gps'
+  survived  src/core/location.ts:135  word: 'deniedSettings' becomes 'manual'
+  survived  src/core/location.ts:135  word: 'deniedSettings' becomes 'ok'
+  survived  src/core/location.ts:135  word: 'gpsOff' becomes 'idle'
+  survived  src/core/location.ts:135  word: 'denied' becomes 'idle'
+  survived  src/core/location.ts:135  word: 'unavailable' becomes 'gps'
+  survived  src/core/location.ts:135  word: 'unavailable' becomes 'manual'
+  survived  src/core/location.ts:135  word: 'unavailable' becomes 'ok'
+  survived  src/core/location.ts:135  word: 'manual' becomes 'none'
+  survived  src/core/location.ts:135  word: 'manual' becomes 'gps'
+  survived  src/core/location.ts:135  word: 'manual' becomes 'idle'
+  survived  src/core/location.ts:135  word: 'manual' becomes 'locating'
+  survived  src/core/location.ts:135  word: 'rough' becomes 'none'
+  survived  src/core/location.ts:135  word: 'rough' becomes 'manual'
+  survived  src/core/location.ts:135  word: 'rough' becomes 'locating'
+  survived  src/core/location.ts:135  word: 'rough' becomes 'ok'
+  killed    src/core/location.ts:143  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:143  word: 'gps' becomes 'none'. exit 1
+  killed    src/core/location.ts:143  word: 'gps' becomes 'ok'. exit 1
+  killed    src/core/location.ts:144  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:144  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:144  word: 'ok' becomes 'idle'. exit 1
+  killed    src/core/location.ts:144  word: 'ok' becomes 'denied'. exit 1
+  killed    src/core/location.ts:144  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:145  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:145  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:145  word: 'lost' becomes 'none'. exit 1
+  killed    src/core/location.ts:145  word: 'lost' becomes 'manual'. exit 1
+  killed    src/core/location.ts:145  word: 'lost' becomes 'locating'. exit 1
+  killed    src/core/location.ts:145  word: 'lost' becomes 'ok'. exit 1
+  killed    src/core/location.ts:145  logic: || becomes &&. exit 1
+  killed    src/core/location.ts:145  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:147  condition: s.gps === 'locating' && s.mode !== 'manual' becomes false. exit 1
+  killed    src/core/location.ts:147  operand: delete s.gps === 'locating' &&. exit 1
+  killed    src/core/location.ts:147  operand: delete && s.mode !== 'manual'. exit 1
+  killed    src/core/location.ts:147  word: 'locating' becomes 'manual'. exit 1
+  killed    src/core/location.ts:147  word: 'locating' becomes 'denied'. exit 1
+  killed    src/core/location.ts:147  word: 'manual' becomes 'none'. exit 1
+  killed    src/core/location.ts:147  word: 'manual' becomes 'idle'. exit 1
+  killed    src/core/location.ts:147  word: 'manual' becomes 'locating'. exit 1
+  killed    src/core/location.ts:147  word: 'manual' becomes 'ok'. exit 1
+  killed    src/core/location.ts:147  word: 'manual' becomes 'denied'. exit 1
+  killed    src/core/location.ts:147  word: 'locating' becomes 'none'. exit 1
+  killed    src/core/location.ts:147  word: 'locating' becomes 'ok'. exit 1
+  killed    src/core/location.ts:147  word: 'locating' becomes 'denied'. exit 1
+  killed    src/core/location.ts:148  word: 'lost' becomes 'manual'. exit 1
+  killed    src/core/location.ts:148  word: 'lost' becomes 'locating'. exit 1
+  killed    src/core/location.ts:148  word: 'lost' becomes 'gps'. exit 1
+  killed    src/core/location.ts:148  word: 'lost' becomes 'manual'. exit 1
+  killed    src/core/location.ts:148  word: 'deniedSettings' becomes 'gps'. exit 1
+  killed    src/core/location.ts:148  word: 'deniedSettings' becomes 'idle'. exit 1
+  killed    src/core/location.ts:148  word: 'gpsOff' becomes 'gps'. exit 1
+  killed    src/core/location.ts:148  word: 'gpsOff' becomes 'manual'. exit 1
+  killed    src/core/location.ts:148  word: 'gpsOff' becomes 'idle'. exit 1
+  killed    src/core/location.ts:148  word: 'gpsOff' becomes 'ok'. exit 1
+  killed    src/core/location.ts:149  operand: delete s.mode === 'manual' &&. exit 1
+  killed    src/core/location.ts:149  word: 'manual' becomes 'none'. exit 1
+  killed    src/core/location.ts:149  word: 'manual' becomes 'denied'. exit 1
+  killed    src/core/location.ts:149  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'none'. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'locating'. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'ok'. exit 1
+  killed    src/core/location.ts:149  word: 'deniedSettings' becomes 'gps'. exit 1
+  killed    src/core/location.ts:149  word: 'deniedSettings' becomes 'idle'. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'manual'. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'locating'. exit 1
+  killed    src/core/location.ts:149  word: 'denied' becomes 'ok'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'none'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'gps'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'idle'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'locating'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'none'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'manual'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'idle'. exit 1
+  killed    src/core/location.ts:149  word: 'unavailable' becomes 'ok'. exit 1
+  killed    src/core/location.ts:149  word: 'manual' becomes 'gps'. exit 1
+  killed    src/core/location.ts:149  word: 'manual' becomes 'locating'. exit 1
+  killed    src/core/location.ts:149  word: 'manual' becomes 'denied'. exit 1
+  survived  src/core/location.ts:150  operand: delete following &&
+  killed    src/core/location.ts:150  word: 'lookAway' becomes 'gps'. exit 1
+  killed    src/core/location.ts:150  word: 'lookAway' becomes 'ok'. exit 1
+  killed    src/core/location.ts:151  condition: rough becomes true. exit 1
+  killed    src/core/location.ts:151  word: 'rough' becomes 'none'. exit 1
+  killed    src/core/location.ts:151  word: 'rough' becomes 'gps'. exit 1
+  killed    src/core/location.ts:151  word: 'rough' becomes 'manual'. exit 1
+  killed    src/core/location.ts:151  word: 'rough' becomes 'idle'. exit 1
+  killed    src/core/location.ts:151  word: 'rough' becomes 'locating'. exit 1
+  killed    src/core/location.ts:151  word: 'rough' becomes 'ok'. exit 1
+  killed    src/core/location.ts:152  logic: || becomes &&. exit 1
+  killed    src/core/location.ts:154  word: 'manual' becomes 'gps'. exit 1
+  killed    src/core/location.ts:154  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:154  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:154  word: 'denied' becomes 'manual'. exit 1
+  killed    src/core/location.ts:154  word: 'denied' becomes 'idle'. exit 1
+  killed    src/core/location.ts:154  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:154  logic: || becomes &&. exit 1
+  killed    src/core/location.ts:154  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:154  word: 'denied' becomes 'gps'. exit 1
+  killed    src/core/location.ts:155  compare: === becomes !==. exit 1
+  killed    src/core/location.ts:155  word: 'manual' becomes 'none'. exit 1
+  killed    src/core/location.ts:155  word: 'manual' becomes 'idle'. exit 1
+  killed    src/core/location.ts:155  word: 'manual' becomes 'locating'. exit 1
+  killed    src/core/location.ts:155  word: 'manual' becomes 'denied'. exit 1
+  killed    src/core/location.ts:155  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:155  compare: !== becomes ===. exit 1
+  killed    src/core/location.ts:155  word: 'denied' becomes 'none'. exit 1
+  killed    src/core/location.ts:155  word: 'denied' becomes 'idle'. exit 1
+  killed    src/core/location.ts:155  word: 'denied' becomes 'locating'. exit 1
+  killed    src/core/location.ts:155  logic: && becomes ||. exit 1
+  killed    src/core/location.ts:155  logic: || becomes &&. exit 1
+  killed    src/core/location.ts:155  logic: && becomes ||. exit 1

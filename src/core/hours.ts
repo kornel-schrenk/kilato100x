@@ -173,8 +173,10 @@ export function parseHours(value: string | undefined | null): ParsedHours {
       let to = (toTok as { v: number }).v;
       pos++;
       if (from >= 1440) fail('start after 24:00');
-      // "19:00-19:00" is far more often a typo (07:00-19:00) than a whole day: unknown over wrong.
-      if (to === from || to === from + 1440) fail('a span that ends when it starts');
+      // "00:00-24:00" (and "00:00-00:00") is how a whole day is usually written. Any other span that ends when it starts,
+      // "19:00-19:00", is far more often a typo (07:00-19:00) than a whole day: unknown over wrong.
+      if (from === 0 && (to === 0 || to === 1440)) to = 1440;
+      else if (to === from || to === from + 1440) fail('a span that ends when it starts');
       if (to < from) to += 1440; // past midnight
       if (to - from > 1440) fail('span longer than a day');
       out.push([from, to]);
@@ -347,7 +349,11 @@ export function hoursAt(parsed: ParsedHours, local: Local): HoursStatus {
   if (!parsed.ok) return { state: 'unclear', reason: parsed.reason };
   const prev = addDays(local.y, local.m, local.d, -1);
   if (!parsed.usesPH) {
-    if (holidayBlind(parsed.rules, local)) return { state: 'unclear', reason: 'public holiday' };
+    if (holidayBlind(parsed.rules, local)) {
+      // Hours that began on an ordinary evening still hold past midnight into the holiday ("until 04:00" on 31 December).
+      const carried = holidayBlind(parsed.rules, prev) ? null : runOn(parsed.rules, local);
+      return carried ?? { state: 'unclear', reason: 'public holiday' };
+    }
     if (holidayBlind(parsed.rules, prev)) {
       const a = evaluate(parsed.rules, local, false, false);
       const b = evaluate(parsed.rules, local, false, false, true);
@@ -364,6 +370,18 @@ export function hoursAt(parsed: ParsedHours, local: Local): HoursStatus {
   if (answers.every((a) => a.state === first.state && a.until === first.until && a.opensAt === first.opensAt && a.opensIn === first.opensIn && a.allDay === first.allDay)) return first;
   if (answers.every((a) => a.state === first.state)) return { state: first.state };
   return { state: 'unclear', reason: 'depends on whether 24 December counts as a holiday' };
+}
+
+/**
+ * On a day whose own hours are not known: open while a span from yesterday runs on past midnight, unless a later rule
+ * would cut it (then nothing is said, as on an ordinary day).
+ */
+function runOn(rules: Rule[], local: Local): HoursStatus | null {
+  const prev = addDays(local.y, local.m, local.d, -1);
+  const today = planDay(rules, { m: local.m, d: local.d, wd: local.wd }, false);
+  const late = planDay(rules, prev, false).spans.filter((s) => s.to > 1440 && local.min < s.to - 1440);
+  if (!late.length || late.some((s) => today.lastOverride > s.rule)) return null;
+  return { state: 'open', until: Math.max(...late.map((s) => s.to - 1440)) };
 }
 
 /** prevGone: yesterday's hours are not known (a holiday), so nothing runs on from them. */

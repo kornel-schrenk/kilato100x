@@ -134,6 +134,20 @@ const CASES: Case[] = [
   ['Mo-Su 18:00-02:00', '2026-12-08 00:00', 'open', { until: '02:00' }], // midnight itself, inside the run-on
   ['Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00', '2026-12-13 04:00', 'closed', { opensAt: '09:00' }], // cut hours over
   ['Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00', '2026-12-13 03:59', 'unclear'], // their last minute
+  // 88-96: a whole day written as 00:00-24:00, and evening hours that run on into a holiday (review round 5)
+  ['Mo-Su 00:00-24:00', '2026-12-08 03:00', 'open', { allDay: true }],
+  ['00:00-24:00', '2026-12-08 23:59', 'open', { allDay: true }],
+  ['Mo-Su 00:00-00:00', '2026-12-08 12:00', 'open', { allDay: true }],
+  ['Mo-Fr 16:00-08:00; Sa-Su 00:00-24:00', '2026-12-12 03:00', 'open', { allDay: true }], // a doctor on call, Saturday
+  ['Mo-Fr 16:00-08:00; Sa-Su 00:00-24:00', '2026-12-11 07:00', 'open', { until: '08:00' }], // Friday, from Thursday night
+  ['Mo-Su 18:00-04:00', '2027-01-01 00:01', 'open', { until: '04:00' }], // New Year's Day, from 31 December
+  ['Mo-Su 18:00-04:00', '2027-01-01 04:00', 'unclear'], // the holiday's own hours are not known
+  ['Mo-Su 18:00-04:00', '2026-12-26 01:00', 'unclear'], // from 25 December, itself not known
+  ['Mo-Th 18:00-04:00; Fr 10:00-12:00', '2027-01-01 01:00', 'unclear'], // cut by the Friday rule on an ordinary day too
+  ['Th 18:00-04:00', '2027-01-01 00:30', 'open', { until: '04:00' }], // Thursday's hours, on Friday 1 January
+  ['Fr 18:00-04:00', '2027-01-01 00:30', 'unclear'], // Friday's own hours start on the holiday, which they do not cover
+  ['Mo-Su 10:00-34:00', '2026-12-08 12:00', 'unclear'], // a whole day past midnight is the same typo as 10:00-10:00
+  ['Mo-Su 10:00-36:00', '2026-12-08 12:00', 'unclear'], // longer than a day
 ];
 
 const hhmm = (min: number | undefined) => (min == null ? undefined : `${String(Math.floor((min % 1440) / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
@@ -195,3 +209,10 @@ test('minutes as a clock time, folding times past midnight back into the day', (
   assert.equal(formatMinutes(1440), '00:00');
   assert.equal(formatMinutes(26 * 60), '02:00');
 });
+
+test('hours: hours that run on into a holiday close at that minute of the holiday, not a day later', () => {
+  const r = hoursAt(parseHours('Mo-Su 18:00-04:00'), { y: 2027, m: 1, d: 1, wd: 4, min: 1 });
+  assert.equal(r.state, 'open');
+  assert.equal(r.until, 240);
+});
+

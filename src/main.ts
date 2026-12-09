@@ -9,6 +9,7 @@ import { distanceM, RADIUS_M, roundDistance, type LatLon } from './core/geo.ts';
 import { budapestLocal, formatMinutes, parseHours, type HoursStatus } from './core/hours.ts';
 import { FEATURES } from './features/index.ts';
 import { initialList, listOf, loadCell as markLoaded, moveTo, neededCells, setNow, setOrder, toggleCategory, type ListState, type World } from './core/listing.ts';
+import { backToMe as backStep, drag as dragStep, failed, fix as fixStep, initialLocation, locate, mapNote, pick, tap as tapStep, type GpsStatus, type LocState, type Mode } from './core/location.ts';
 import type { FeatureCtx } from './features/api.ts';
 import { byNearest, byRelevant, CATEGORY_WEIGHT, hasWiki, type Order, type Place, type Row } from './core/nearby.ts';
 import { displayName, fold, phoneLanguage, searchCost, uiLanguage, wikiLinks, type UiLang } from './core/text.ts';
@@ -20,23 +21,24 @@ import { CATEGORY_COLOR, categoryIcon, CHIP_ON, ICON, SCENE, TOWER } from './ico
 const DEAK_TER: LatLon = { lat: 47.4979, lon: 19.054 };
 const MIN_UPDATE_MS = 2000; // the list is rebuilt at most this often while walking
 const FEATURED_ON_MAP = 40; // full markers on a crowded map: the first rows of the list
+const MARKER_ROOM = 24; // pixels a full marker needs to be seen and tapped apart from its neighbours
 const PAGE = 60; // rows rendered per batch
 const STALE_DAYS = 10;
 const LANG_KEY = 'kilato.lang';
 
-/** lost: following the phone, a fix came and then an error (a metro, a tunnel, location turned off at the system level). */
-type GpsStatus = 'idle' | 'locating' | 'ok' | 'denied' | 'unavailable' | 'lost';
-type Mode = 'gps' | 'manual' | 'none';
-
 const phoneLang = phoneLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]);
 const savedLang = (() => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } })();
+
+// Where the list is centred and why (following the phone, or a spot) lives in `loc` and changes only through the steps in
+// src/core/location.ts, which verify/location-check.mjs explores. The page does what each step's result asks of the map.
+let loc: LocState = initialLocation();
 
 const state = {
   ui: uiLanguage(phoneLang, savedLang) as UiLang,
   meta: null as Meta | null,
-  mode: 'none' as Mode,
-  gps: 'idle' as GpsStatus,
-  lastFix: null as LatLon | null,
+  get mode(): Mode { return loc.mode; },
+  get gps(): GpsStatus { return loc.gps; },
+  get lastFix(): LatLon | null { return loc.lastFix; },
   // The center, the categories, the order, the clock and the loaded cells live in `list` and change only through the
   // steps in src/core/listing.ts, which verify/nearby-check.mjs explores. These read them.
   get center(): LatLon | null { return list.center; },
@@ -285,11 +287,15 @@ function fitToList() {
   const n = Math.min(state.rows.length, state.shown, FEATURED_ON_MAP);
   const near = state.rows.slice(0, n).map((row) => row.distance).sort((a, b) => a - b);
   let far = near[near.length - 1] ?? 0;
-  // In Most relevant the full markers spread over the whole circle; at a busy place the 1 km view then heaps 3,000 dots
-  // and 40 markers on your position. Past 400 m the map shows the nearest 15 of them instead, so streets stay readable.
-  const crowded = state.rows.length > 400;
-  if (crowded && far > 400) far = Math.min(400, near[Math.min(near.length, 15) - 1]);
-  const r = Math.min(RADIUS_M * 1.05, Math.max(150, far * 1.15 + 20));
+  const fit = (d: number) => Math.min(RADIUS_M * 1.05, Math.max(150, d * 1.15 + 20));
+  // In Most relevant the full markers spread over the whole circle, and the 1 km view can heap them on your position:
+  // at a busy place under 3,000 dots, or on a small map where the nearer half of the markers would get a disc too
+  // small to hold them (each needs about MARKER_ROOM pixels across). Past 400 m the map then shows the nearest 15 of
+  // them instead, so streets stay readable.
+  const medianPx = ((near[Math.floor(near.length / 2)] ?? 0) / fit(far)) * (Math.min(size.x, size.y) / 2);
+  const heaped = Math.PI * medianPx ** 2 < (near.length / 2) * MARKER_ROOM ** 2;
+  if ((state.rows.length > 400 || heaped) && far > 400) far = Math.min(400, near[Math.min(near.length, 15) - 1]);
+  const r = fit(far);
   const zoom = Math.min(18, map.getBoundsZoom(L.latLng(c.lat, c.lon).toBounds(2 * r), false));
   map.setView([c.lat, c.lon], zoom, { animate: false });
 }
@@ -860,83 +866,64 @@ function renderDetail() {
 // ---------- location ----------
 
 let watchId: number | null = null;
+const geoOk = 'geolocation' in navigator;
 
-function startGps() {
-  if (!('geolocation' in navigator)) { gpsFailed('unavailable'); return; }
-  state.gps = 'locating';
-  renderMapNote();
-  watchId = navigator.geolocation.watchPosition(onFix, (err) => gpsFailed(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'), {
-    enableHighAccuracy: true, maximumAge: 10_000, timeout: 20_000,
-  });
+/** Make the location watch match `loc.watching`. `restart`: end a running watch first, so the phone is asked again. */
+function syncWatch(restart = false) {
+  if (watchId != null && (restart || !loc.watching)) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (loc.watching && watchId == null && geoOk) {
+    watchId = navigator.geolocation.watchPosition(onFix, (err) => gpsFailed(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'), {
+      enableHighAccuracy: true, maximumAge: 10_000, timeout: 20_000,
+    });
+  }
 }
 
-let firstFix = true;
-/** True while the page shows Deák tér (or the last spot) because location failed, not because the user chose a spot. */
-let fellBack = false;
-/** Following the phone, the user dragged the map away to look: the list stays around them and the map stops following. */
-let lookAway = false;
-/** Location was refused, and the user asked for it again: a second refusal points to the browser's settings. */
-let askedAgain = false;
-/**
- * In pick-a-spot mode the note says what to do until the user has done it once: after the first tap or drag on the map
- * only its buttons stay, so the note no longer covers the map it asks you to tap.
- */
-let spotTouched = false;
-/** The phone's own estimate of how far off the last fix may be, in metres. */
-let accuracy = 0;
-const ROUGH_M = 100;
+function startGps() {
+  const r = locate(loc, geoOk);
+  loc = r.s;
+  renderMapNote();
+  syncWatch(true); // a second Start press replaces the first watch
+  if (r.act === 'fall-back') showSpot(DEAK_TER, { zoom: 15 });
+}
+
 let accuracyRing: L.Circle | null = null;
-/** When the last fix came, to say how old the list's position is once fixes stop. */
-let lastFixAt = 0;
+
 function onFix(pos: GeolocationPosition) {
-  const fix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-  state.gps = 'ok';
-  lastFixAt = Date.now();
-  state.lastFix = fix;
-  askedAgain = false;
-  accuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 0;
-  if (state.mode === 'manual' && fellBack) {
+  const r = fixStep(loc, { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy, at: Date.now() });
+  if (r.act === 'ignore') return; // no watch, or a fix that is not a position (NaN from a broken location service)
+  loc = r.s;
+  const c = loc.lastFix!;
+  if (r.act === 'take-over') {
     // A slow first fix (indoors, a cold start) after the timeout: follow the phone now, as if it had come in time.
-    fellBack = false;
-    state.mode = 'gps';
     app.classList.remove('manual');
-    firstFix = false;
-    map.fitBounds(L.latLng(fix.lat, fix.lon).toBounds(RADIUS_M * 2.1), { animate: false });
+    map.fitBounds(L.latLng(c.lat, c.lon).toBounds(RADIUS_M * 2.1), { animate: false });
     fitPending = true;
-    setCenter(fix, { force: true });
-  } else if (state.mode !== 'manual') {
-    state.mode = 'gps';
+    setCenter(c, { force: true });
+  } else if (r.act === 'first' || r.act === 'follow') {
     enterResults();
     // The whole circle while the places load, then the map zooms to what the list shows.
-    if (firstFix) { map.fitBounds(L.latLng(fix.lat, fix.lon).toBounds(RADIUS_M * 2.1), { animate: false }); firstFix = false; fitPending = true; }
-    else if (!lookAway && !map.getBounds().pad(-0.2).contains([fix.lat, fix.lon])) map.panTo([fix.lat, fix.lon]);
-    setCenter(fix);
+    if (r.act === 'first') { map.fitBounds(L.latLng(c.lat, c.lon).toBounds(RADIUS_M * 2.1), { animate: false }); fitPending = true; }
+    else if (!loc.lookAway && !map.getBounds().pad(-0.2).contains([c.lat, c.lon])) map.panTo([c.lat, c.lon]);
+    setCenter(c);
   }
   drawMap();
   renderMapNote();
 }
 
-function gpsFailed(status: GpsStatus) {
-  // Following the phone after a fix, an error means the list is about where you were, not where you are: the map note
-  // says so and offers to ask again. Location turned off for the site stays "denied", with its own words.
-  if (state.mode === 'gps' && state.lastFix && status === 'unavailable') status = 'lost';
-  state.gps = status;
-  if (watchId != null && status === 'denied') { navigator.geolocation.clearWatch(watchId); watchId = null; }
-  // No list yet: show Deák tér. Already looking at a spot (the user picked one, or asked for location again): stay there.
-  if (state.mode === 'none') goManual(DEAK_TER, { zoom: 15, auto: true });
-  else if (state.mode === 'manual' && status === 'denied') fellBack = false;
+function gpsFailed(status: 'denied' | 'unavailable') {
+  const r = failed(loc, status);
+  loc = r.s;
+  syncWatch();
+  // No list yet: show Deák tér. Already looking at a spot: stay there.
+  if (r.act === 'fall-back') showSpot(DEAK_TER, { zoom: 15 });
   renderMapNote();
 }
 
 /**
- * Pick-a-spot mode at `c`. `auto` when location failed and the page chose the spot, so a late fix may still take over.
- * `fit`: zoom to what the list shows once it is built (a jump); off when the user chose the view themselves.
+ * Show the list around a spot `c`. `fit`: zoom to what the list shows once it is built (a jump); off when the user
+ * chose the view themselves.
  */
-function goManual(c: LatLon, o: { zoom?: number; auto?: boolean; fit?: boolean } = {}) {
-  fellBack = !!o.auto && state.gps !== 'denied';
-  lookAway = false;
-  if (state.mode !== 'manual') spotTouched = false; // a fresh fall-back to pick-a-spot says again what to do
-  state.mode = 'manual';
+function showSpot(c: LatLon, o: { zoom?: number; fit?: boolean } = {}) {
   enterResults();
   app.classList.add('manual');
   map.setView([c.lat, c.lon], o.zoom ?? map.getZoom(), { animate: false });
@@ -945,77 +932,60 @@ function goManual(c: LatLon, o: { zoom?: number; auto?: boolean; fit?: boolean }
   renderMapNote();
 }
 
+/** The user picks a spot: Look around here, Deák tér, a search hit. */
+function goManual(c: LatLon, o: { zoom?: number; fit?: boolean } = {}) {
+  loc = pick(loc);
+  showSpot(c, o);
+}
+
 function backToMe() {
-  if (state.gps === 'denied' || state.gps === 'lost' || !state.lastFix) {
-    // Ask again: a phone that allows it this time takes over from the spot, as a late first fix does.
-    if (state.gps === 'denied') askedAgain = true;
-    if (state.mode === 'gps') state.gps = 'locating';
-    fellBack = true;
-    spotTouched = false; // the answer to asking again is worth reading
-    if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
-    startGps();
-    return;
+  const r = backStep(loc, geoOk);
+  loc = r.s;
+  if (r.act === 'ask') syncWatch(true); // ask again: a phone that allows it this time takes over, as a late first fix does
+  else if (r.act === 'refit') fitToList(); // following all along, the map was only dragged away: the list never left
+  else if (r.act === 'return') {
+    const c = loc.lastFix!;
+    app.classList.remove('manual');
+    map.fitBounds(L.latLng(c.lat, c.lon).toBounds(RADIUS_M * 2.1));
+    fitPending = true;
+    setCenter(c, { force: true });
   }
-  fellBack = false;
-  if (state.mode === 'gps') {
-    // Following the phone all along, the map was only dragged away: bring it back, the list never left.
-    lookAway = false;
-    fitToList();
-    renderMapNote();
-    return;
-  }
-  state.mode = 'gps';
-  app.classList.remove('manual');
-  map.fitBounds(L.latLng(state.lastFix.lat, state.lastFix.lon).toBounds(RADIUS_M * 2.1));
-  fitPending = true;
-  setCenter(state.lastFix, { force: true });
   renderMapNote();
 }
 
 function renderMapNote() {
   const note = $('.map-note');
   const s = t();
-  const rough = state.mode === 'gps' && state.gps === 'ok' && accuracy > ROUGH_M;
-  let text = '';
-  const stopped = state.mode === 'gps' && (state.gps === 'lost' || state.gps === 'denied');
-  if (state.gps === 'locating' && state.mode !== 'manual') text = s.locating;
-  else if (stopped) {
-    const at = new Intl.DateTimeFormat(state.ui === 'hu' ? 'hu-HU' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(lastFixAt);
-    text = state.gps === 'lost' ? s.lost(at) : askedAgain ? s.deniedSettings : s.gpsOff;
-  }
-  else if (state.mode === 'manual' && !spotTouched) text = state.gps === 'denied' ? (askedAgain ? s.deniedSettings : s.denied) : state.gps === 'unavailable' ? s.unavailable : s.manual;
-  else if (state.mode === 'gps' && lookAway) text = s.lookAway;
-  else if (rough) text = s.rough(Math.round(accuracy / 50) * 50);
+  const n = mapNote(loc, geoOk);
+  const at = () => new Intl.DateTimeFormat(state.ui === 'hu' ? 'hu-HU' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(loc.lastFixAt);
+  const text = n.text === null ? '' : n.text === 'lost' ? s.lost(at()) : n.text === 'rough' ? s.rough(Math.round(loc.accuracy / 50) * 50) : s[n.text];
   const p = note.querySelector('p')!;
   p.textContent = text;
   p.hidden = !text;
   const look = $('#btn-look');
-  look.hidden = !(state.mode === 'gps' && (lookAway || rough));
+  look.hidden = !n.look;
   look.textContent = s.lookHere;
   const me = $('#btn-me');
-  const geo = 'geolocation' in navigator;
-  // Refused once: offer to ask again. Refused again: only the browser's settings can undo it, and the note says so.
-  const retry = (state.mode === 'manual' && state.gps === 'denied' && geo && !askedAgain) || (stopped && !(state.gps === 'denied' && askedAgain));
-  me.hidden = !((state.mode === 'manual' && state.gps !== 'denied' && geo) || retry || (state.mode === 'gps' && lookAway));
-  me.querySelector('span')!.textContent = retry ? s.tryLocation : s.backToMe;
-  me.classList.toggle('retry', retry);
-  note.hidden = !text && look.hidden && me.hidden;
+  me.hidden = !n.me;
+  me.querySelector('span')!.textContent = n.retry ? s.tryLocation : s.backToMe;
+  me.classList.toggle('retry', n.retry);
+  note.hidden = !text && !n.look && !n.me;
   note.classList.toggle('buttons-only', !text);
-  app.classList.toggle('look-away', state.mode === 'gps' && (lookAway || rough));
+  app.classList.toggle('look-away', n.look);
   // A rough fix draws how far off it may be, so the exact-looking dot is not taken at its word.
-  if (rough && state.lastFix) {
-    const ll: L.LatLngExpression = [state.lastFix.lat, state.lastFix.lon];
-    if (!accuracyRing) accuracyRing = L.circle(ll, { radius: accuracy, interactive: false, color: TOKEN.ink, weight: 1.5, dashArray: '4 6', fillColor: TOKEN.ink, fillOpacity: 0.06 }).addTo(map);
-    else accuracyRing.setLatLng(ll).setRadius(accuracy);
+  if (n.rough && loc.lastFix) {
+    const ll: L.LatLngExpression = [loc.lastFix.lat, loc.lastFix.lon];
+    if (!accuracyRing) accuracyRing = L.circle(ll, { radius: loc.accuracy, interactive: false, color: TOKEN.ink, weight: 1.5, dashArray: '4 6', fillColor: TOKEN.ink, fillOpacity: 0.06 }).addTo(map);
+    else accuracyRing.setLatLng(ll).setRadius(loc.accuracy);
   } else if (accuracyRing) { accuracyRing.remove(); accuracyRing = null; }
 }
 
 // Following the phone, a drag only moves the map: the list stays around you, and "Look around here" moves it.
 // In pick-a-spot mode a drag moves the spot.
 map.on('dragstart', () => {
-  fellBack = false; // the user is choosing where to look
-  if (state.mode === 'manual' && !spotTouched) { spotTouched = true; renderMapNote(); }
-  if (state.mode === 'gps' && !lookAway) { lookAway = true; renderMapNote(); }
+  const was = loc;
+  loc = dragStep(loc);
+  if (loc !== was) renderMapNote();
 });
 map.on('zoomend', () => drawMap());
 map.on('moveend', () => {
@@ -1024,14 +994,12 @@ map.on('moveend', () => {
   setCenter({ lat: c.lat, lon: c.lng });
 });
 map.on('click', (e: L.LeafletMouseEvent) => {
-  if (state.mode === 'none') return;
   // Following the phone's own position, a stray tap must not throw it away: it only closes the open sheet.
   // Dragging the map is the deliberate way to look somewhere else, and in pick-a-spot mode a tap moves the spot.
-  if (state.mode === 'gps') { if (state.selected) select(null); return; }
-  fellBack = false;
-  spotTouched = true;
-  map.panTo(e.latlng);
-  renderMapNote();
+  const r = tapStep(loc);
+  loc = r.s;
+  if (r.act === 'close') { if (state.selected) select(null); }
+  else if (r.act === 'pan') { map.panTo(e.latlng); renderMapNote(); }
 });
 
 // ---------- search ----------
