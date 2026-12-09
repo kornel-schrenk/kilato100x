@@ -456,7 +456,7 @@ a { color: var(--teal); }
     position: fixed; z-index: 650; top: calc(var(--s1) + var(--safe-t)); left: calc(var(--panel-w) + var(--s1)); right: calc(var(--s1) + var(--safe-r));
     padding: 0; pointer-events: none;
   }
-  .nownear-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .nownear-title { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Room inside the scroller for the pills' shadow, which it would otherwise cut into a pale box. */
   .nownear-cards { padding: 2px 6px 8px; scroll-padding: 0 6px; }
   .nn-card {
