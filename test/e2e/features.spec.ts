@@ -57,6 +57,8 @@ test('directions (src/features/directions.ts): the link holds the place, and Abo
   expect(href).toContain(`${first.lat.toFixed(5)},${first.lon.toFixed(5)}`); // the place's own position
   // Android offers its maps apps through a geo: link; an iPhone opens Apple Maps.
   expect(href).toMatch(test.info().project.name === 'iphone' ? /^https:\/\/maps\.apple\.com\/\?daddr=/ : /^geo:/);
+  // Apple Maps reads q beside daddr as a search, not as the destination's label: the link asks only for the route.
+  if (test.info().project.name === 'iphone') expect(href).toBe(`https://maps.apple.com/?daddr=${first.lat.toFixed(5)},${first.lon.toFixed(5)}`);
   // It hands over to the maps app in the same tab: a new tab would be left behind empty.
   expect(await link.getAttribute('target')).toBeNull();
   await page.locator('#btn-detail-close').click();

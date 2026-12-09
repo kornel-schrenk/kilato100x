@@ -186,7 +186,8 @@ export const model = {
     },
     { name: 'never-finding-you-on-a-spot', holds: (s) => s.mode !== 'manual' || note(s).text !== 'locating' || 'on a spot the note says it is finding you' },
     { name: 'a-spot-says-what-to-do-until-touched', holds: (s) => s.mode !== 'manual' || (note(s).text !== null) === !s.spotTouched || 'on a spot the note must say what to do until the map is touched, then keep only its buttons (round 4)' },
-    { name: 'looking-away-offers-the-way-back', holds: (s) => !(s.mode === 'gps' && s.lookAway) || (note(s).me && note(s).look) || 'looking away, Back to me or Look around here is missing' },
+    { name: 'looking-away-offers-the-way-back', holds: (s) => !(s.mode === 'gps' && s.lookAway) || (note(s).look && (note(s).me || (s.gps === 'denied' && s.askedAgain))) || 'looking away, Back to me or Look around here is missing' },
+    { name: 'refused-twice-no-location-button', holds: (s) => !(s.gps === 'denied' && s.askedAgain) || !note(s).me || 'refused twice, the page still offers a location button that cannot work' },
     {
       name: 'a-rough-fix-is-said', // round 3
       holds: (s) => !(s.mode === 'gps' && s.gps === 'ok' && s.accuracy > ROUGH_M) || (note(s).rough && note(s).look && (s.lookAway || note(s).text === 'rough')) || 'a fix over 100 m off is not said as rough, with Look around here and the ring',
@@ -206,11 +207,20 @@ export const model = {
       },
     },
     { name: 'looking-away-is-said', holds: (s) => !(s.mode === 'gps' && s.lookAway && s.gps !== 'locating' && s.gps !== 'lost' && s.gps !== 'denied') || note(s).text === 'lookAway' || 'looking away, the note does not say the list is still around you' },
-    { name: 'a-spot-offers-back-to-me', holds: (s) => s.mode !== 'manual' || s.gps === 'denied' || (note(s).me && !note(s).retry) || 'on a spot with location allowed, Back to me is missing' },
-    { name: 'refused-twice-on-a-spot-no-button', holds: (s) => !(s.mode === 'manual' && s.gps === 'denied' && s.askedAgain) || !note(s).me || 'refused twice, a spot still offers a location button that cannot work' },
+    { name: 'a-spot-offers-the-location-button', holds: (s) => s.mode !== 'manual' || (s.gps === 'denied' && s.askedAgain) || note(s).me || 'on a spot, the location button is missing' },
+    {
+      name: 'the-button-says-what-it-does', // review round 5: "Back to me" when no position had ever come
+      holds: (s) => !note(s).me || (note(s).retry || note(s).use) === asksAgain(s) || `the button is named ${note(s).use ? 'Use my location' : note(s).retry ? 'Try location again' : 'Back to me'} but it ${asksAgain(s) ? 'asks again' : 'goes back to the last fix'}`,
+    },
+    { name: 'never-asked-says-use-my-location', holds: (s) => !(note(s).me && s.gps === 'idle') || note(s).use || 'location was never asked, and the button is not named "Use my location"' },
+    { name: 'use-my-location-only-before-asking', holds: (s) => !note(s).use || (s.gps === 'idle' && s.lastFix === null && !note(s).retry) || '"Use my location" after location was asked' },
+    { name: 'the-dot-is-you', holds: (s) => !note(s).dot || s.lastFix !== null || 'a position dot with no fix' },
+    { name: 'a-fresh-fix-is-drawn', holds: (s) => !(s.gps === 'ok' && s.lastFix) || note(s).dot || 'a fresh fix is not drawn on the map (review round 5: the dot stayed behind on a spot of your own)' },
+    { name: 'following-draws-you', holds: (s) => s.mode !== 'gps' || note(s).dot || 'following the phone with no position dot' },
+    { name: 'no-old-dot-on-a-spot', holds: (s) => !(s.mode === 'manual' && s.gps !== 'ok') || !note(s).dot || 'on a spot after a location error, the dot shows a position from before it' },
     { name: 'no-back-to-me-while-following', holds: (s) => !(s.mode === 'gps' && !s.lookAway && s.gps !== 'lost' && s.gps !== 'denied') || !note(s).me || 'following the phone with the map on you, the page offers Back to me' },
     { name: 'no-location-service-no-location-button', holds: (s) => s.mode !== 'manual' || !mapNote(s, false).me || 'with no location service, a spot offers a location button' },
-    { name: 'a-retry-is-a-button', holds: (s) => !note(s).retry || note(s).me || 'the page offers to ask again with no button' },
+    { name: 'a-retry-is-a-button', holds: (s) => (!note(s).retry && !note(s).use) || note(s).me || 'the page offers to ask for location with no button' },
     { name: 'no-ring-without-a-rough-fix', holds: (s) => !note(s).rough || (s.mode === 'gps' && s.accuracy > ROUGH_M) || 'the accuracy ring drawn for a good fix or on a spot' },
   ],
   liveness: [

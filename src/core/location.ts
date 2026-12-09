@@ -134,10 +134,12 @@ export function tap(s: LocState): Result<'none' | 'close' | 'pan'> {
 
 export type NoteText = 'locating' | 'lost' | 'deniedSettings' | 'gpsOff' | 'denied' | 'unavailable' | 'manual' | 'lookAway' | 'rough';
 /**
- * The note over the map. text: what it says (null: nothing). look: offer "Look around here". me: offer the location
- * button, which says "Try location again" when retry is set and "Back to me" otherwise. rough: draw the accuracy ring.
+ * The note over the map, and what the map draws for you. text: what it says (null: nothing). look: offer "Look around
+ * here". me: offer the location button, named for what it does: "Use my location" when location was never asked
+ * (use), "Try location again" when it asks again after an error or before any fix (retry), "Back to me" when it goes
+ * back to a good fix. rough: draw the accuracy ring. dot: draw your position, also while you look at a spot of your own.
  */
-export type MapNote = { text: NoteText | null; look: boolean; me: boolean; retry: boolean; rough: boolean };
+export type MapNote = { text: NoteText | null; look: boolean; me: boolean; retry: boolean; use: boolean; rough: boolean; dot: boolean };
 
 export function mapNote(s: LocState, geo: boolean): MapNote {
   const following = s.mode === 'gps';
@@ -150,8 +152,14 @@ export function mapNote(s: LocState, geo: boolean): MapNote {
   else if (following && s.lookAway) text = 'lookAway';
   else if (rough) text = 'rough';
   const look = following && (s.lookAway || rough);
-  // Refused once: offer to ask again. Refused again: only the browser's settings can undo it, and the note says so.
-  const retry = (s.mode === 'manual' && s.gps === 'denied' && geo && !s.askedAgain) || (stopped && !(s.gps === 'denied' && s.askedAgain));
-  const me = (s.mode === 'manual' && s.gps !== 'denied' && geo) || retry || (following && s.lookAway);
-  return { text, look, me, retry, rough };
+  // Refused once: offer to ask again. Refused again: only the browser's settings can undo it, and the note says so, so
+  // no location button is offered at all ("Look around here" still is).
+  const refusedTwice = s.gps === 'denied' && s.askedAgain;
+  const me = ((s.mode === 'manual' && geo) || stopped || (following && s.lookAway)) && !refusedTwice;
+  const asks = s.gps === 'denied' || s.gps === 'lost' || s.gps === 'unavailable' || !s.lastFix; // what backToMe does
+  const use = me && s.gps === 'idle';
+  const retry = me && asks && !use;
+  // Your position, wherever the list is: following, or on a spot while fixes still come. Not a fix from before an error.
+  const dot = !!s.lastFix && (following || s.gps === 'ok');
+  return { text, look, me, retry, use, rough, dot };
 }

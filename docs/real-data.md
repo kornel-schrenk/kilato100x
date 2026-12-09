@@ -47,7 +47,8 @@ Offices are not in the page, so the intent's 36 offices are not compared.
 The 9 data cells a phone loads at Deák tér, the densest point: 976 KB raw, 260 KB gzipped. Újpest: 6 cells, 28 KB
 gzipped. Csepel: 6 cells, 14 KB gzipped. The whole city is 410 cells, 1.11 MB gzipped. The search index, loaded only
 when the user opens search, is 578 KB gzipped. The whole first load at Deák tér (page, code, fonts and data, tiles
-left out) is 359 KB gzipped, measured by test/e2e/privacy.spec.ts on the test slice of the same data.
+left out) is 361 KB gzipped (code 78 KB, data cells 260 KB), measured by test/e2e/privacy.spec.ts on the test slice
+of the same data.
 
 ## Build time on the Pi
 

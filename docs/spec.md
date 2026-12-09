@@ -68,8 +68,8 @@ so does a tap on the map in pick-a-spot mode.
 
 ## The map
 
-The map shows every place of the list. The first 40 rows (all of them when they fit) are full markers that take taps;
-the rest are small dots that take none, so a tap on a crowded map never opens a place nobody aimed at. A tap opens the
+The map shows every place of the list. The first 40 rows are full markers that take taps, on a phone and on a wide
+screen alike, so the map always says "these first"; the rest are small dots that take none, so a tap on a crowded map never opens a place nobody aimed at. A tap opens the
 marker whose centre is nearest to it, not the one drawn last, so in a dense street a tap on a marker opens that marker.
 A place that a filter or a walk takes out of the list closes, and stays closed when it comes back. After a jump,
 the first fix, or a change of order or filter, the map zooms to the full markers around the centre, out to the whole
@@ -82,8 +82,11 @@ out around the spot instead of panning). The note that says so goes after the fi
 me" button stays, at the right edge, so it no longer covers the map it asks you to tap. On a wide screen an open place's
 sheet stands at the bottom of the map, so the note moves to the top.
 
-The map zooms to the places at the top of the list. In a busy place (over 400 places in the circle) it zooms to at most
-about 400 m around you, so "Most relevant", whose first places lie all over the kilometre, does not turn into a heap.
+The map zooms to the places at the top of the list. In a busy place (over 400 places in the circle), or where the
+nearer half of the markers would have too little room on the map, it zooms to at most about 400 m around you, so "Most
+relevant", whose first places lie all over the kilometre, does not turn into a heap. Your own position is a dot with a
+pulsing halo, bigger on a wide screen; it follows the phone also while you look at a spot of your own, and it is not
+drawn on a spot after a location error.
 
 When the phone says its fix may be more than 100 m off, the map draws a dashed ring of that size and says "Your position
 is rough (about N m)", with "Look around here" to pick the spot by hand. When location is refused, "Try location again"
@@ -91,7 +94,9 @@ asks once more; refused again, the page says to allow it in the browser's site s
 the page follows the phone (a metro, a tunnel, location switched off), the map says "Your position has not updated since
 10:42. The list is around that spot." with "Try location again", and the next fix takes the note away. After any
 location error, and before the first fix, the location button asks the phone again rather than going back to an old
-fix, and the answer takes over from the spot. A fix that is not a position is ignored. These rules are the steps in
+fix, and the answer takes over from the spot. The button is named for what it does: "Use my location" when location
+was never asked, "Try location again" when it asks again, "Back to me" when it goes back to a good fix; once location
+is refused twice it is not offered at all. A fix that is not a position is ignored. These rules are the steps in
 `src/core/location.ts`, which `verify/location-check.mjs` explores state by state. While search or About is open,
 the page behind it is inert, so the keyboard and a screen reader stay in the dialog.
 
@@ -134,7 +139,9 @@ the other chips have chosen.
 ## Open now
 
 With "Open now" switched on, the places whose hours are not known or unclear are left out, and one quiet grey line above
-the list says how many: they are not closed, the page just cannot tell. The switch itself brings them back.
+the list says how many: they are not closed, the page just cannot tell. On a public holiday, when most of them have hours
+that say nothing about the holiday, the line says "no hours, or hours that are not sure on a public holiday". The
+switch itself brings them back.
 
 A closed place says when it opens next: later today ("Closed · opens 16:00"), tomorrow, or on a weekday up to a week
 ahead ("Closed · opens Mon 08:00"). When a public holiday or 24 December lies on the way and the hours say nothing

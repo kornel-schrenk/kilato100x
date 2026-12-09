@@ -124,6 +124,11 @@ a { color: var(--teal); }
 .me i { position: absolute; inset: 0; border-radius: 50%; background: var(--sun); opacity: 0.45; animation: pulse 2.4s ease-out infinite; }
 .me b { position: absolute; inset: 6px; border-radius: 50%; background: var(--ink); border: 3px solid var(--panel); box-shadow: 0 0 0 2px var(--ink), 0 2px 6px rgba(20, 33, 61, 0.5); }
 @keyframes pulse { from { transform: scale(0.6); opacity: 0.6; } to { transform: scale(1.8); opacity: 0; } }
+/* On a wide map your own position needs a bigger mark to be found among the places. */
+@media (min-width: 900px) {
+  .me i { inset: -12px; opacity: 0.55; }
+  .me b { inset: 3px; }
+}
 .crosshair { display: none; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 500; pointer-events: none; }
 .manual .crosshair { display: block; }
 .crosshair::before, .crosshair::after { content: ''; position: absolute; background: var(--accent); border-radius: 2px; }

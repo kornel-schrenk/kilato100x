@@ -422,3 +422,59 @@ test.describe('a filtered list on a small phone', () => {
   });
 });
 
+test.describe('your own position on a spot of your own', () => {
+  test.use({ geolocation: DEAK, permissions: ['geolocation'] });
+  test('after a search hit, the dot still follows the phone while the list stays on the spot', async ({ page, context }) => {
+    const me = () => page.evaluate(() => (window as unknown as { kilato: { me(): { lat: number; lon: number } | null } }).kilato.me());
+    await openAt(page);
+    expect(metres((await me())!, { lat: DEAK.latitude, lon: DEAK.longitude })).toBeLessThan(1);
+    await page.locator('#btn-search').click();
+    await page.locator('#q').fill('bazilika');
+    await page.locator('#search-results button[data-id]').first().click();
+    await expect.poll(() => mode(page)).toBe('manual');
+    const spot = await center(page);
+    const moved = south(DEAK, -600); // 600 m north
+    await context.setGeolocation(moved);
+    await expect.poll(async () => metres((await me())!, { lat: moved.latitude, lon: moved.longitude })).toBeLessThan(1);
+    expect(await center(page)).toEqual(spot); // the list stays where the user chose
+    await expect(page.locator('#btn-me')).toHaveText('Back to me');
+  });
+});
+
+test.describe('a location button named for what it does', () => {
+  test('a timeout on the first ask offers to try again, and a page that never asked offers to use location', async ({ page }) => {
+    // A location service that answers only when the test says so.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __bad?: (e: unknown) => void; __fail: (code: number) => void };
+      w.__fail = (code) => w.__bad?.({ code, message: 'x', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+      const watch = (_ok: unknown, bad?: (e: unknown) => void) => { w.__bad = bad; return 1; };
+      const geo = { getCurrentPosition: watch, watchPosition: watch, clearWatch: () => {} };
+      Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get: () => geo });
+    });
+    await page.goto('./');
+    await page.locator('#btn-skip').click();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
+    await expect(page.locator('#btn-me')).toHaveText('Use my location');
+    await page.reload();
+    await page.locator('#btn-start').click();
+    await page.evaluate(() => (window as unknown as { __fail: (c: number) => void }).__fail(3));
+    await expect(page.locator('.map-note')).toContainText('Can’t find your location now');
+    await expect(page.locator('#btn-me')).toHaveText('Try location again');
+  });
+});
+
+test.describe('a wide desktop map', () => {
+  test.use({ geolocation: DEAK, permissions: ['geolocation'], viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+  test('marks the first rows of the list as on a phone: 40 full markers, the rest small dots', async ({ page }) => {
+    await openAt(page);
+    for (const order of ['nearest', 'relevant']) {
+      await page.locator(`[data-order=${order}]`).click();
+      await page.waitForTimeout(400);
+      const pins = await page.evaluate(() => (window as unknown as { kilato: { pins(): string[] } }).kilato.pins());
+      const first = (await rows(page)).slice(0, 40).map((r) => r.id);
+      expect(pins.length, order).toBe(40);
+      expect(new Set(pins), order).toEqual(new Set(first));
+    }
+  });
+});
+

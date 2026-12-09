@@ -220,17 +220,12 @@ function drawMap() {
   if (!c) return;
   if (!ring) ring = L.circle([c.lat, c.lon], { radius: RADIUS_M, interactive: false, color: TOKEN.teal, weight: 3, dashArray: '2 9', lineCap: 'round', fillColor: TOKEN.sun, fillOpacity: 0.07 }).addTo(map);
   else ring.setLatLng([c.lat, c.lon]);
-  if (state.mode === 'gps' && state.lastFix) {
-    if (!meMarker) meMarker = L.marker([state.lastFix.lat, state.lastFix.lon], { icon: meIcon, interactive: false, keyboard: false }).addTo(map);
-    else meMarker.setLatLng([state.lastFix.lat, state.lastFix.lon]);
-  }
-  // The map shows the same places as the list: every place in the circle that the filters let through.
-  // Where they would pile up (Deák tér has over 3,000), every place is a small dot and only the top of the list gets a
-  // full marker, so the map reads as "this many, and these first" instead of a heap.
+  // The map shows the same places as the list: every place in the circle that the filters let through. Every place is a
+  // small dot and only the top of the list gets a full marker, at every size, so the map reads as "this many, and these
+  // first" instead of a heap (Deák tér has over 3,000), and on a wide screen as much as on a phone.
   const rows = state.rows;
   const ringPx = map.latLngToLayerPoint([c.lat + RADIUS_M / 111195, c.lon]).distanceTo(map.latLngToLayerPoint([c.lat, c.lon]));
-  const dense = rows.length * Math.PI * 7 * 7 > 0.35 * Math.PI * ringPx * ringPx;
-  const featured = dense ? Math.min(state.shown, FEATURED_ON_MAP) : rows.length;
+  const featured = Math.min(rows.length, FEATURED_ON_MAP);
   // Small dots are sized so that together they cover about a fifth of the circle: 1 px on a 360-wide phone at Deák tér,
   // 2.2 px where there is room. Below that the street grid disappears under them.
   const dotR = Math.max(1, Math.min(2.2, Math.sqrt((0.2 * ringPx * ringPx) / Math.max(1, rows.length))));
@@ -263,10 +258,10 @@ function drawMap() {
   });
   for (const [id, e] of markers) if (!keep.has(id)) { markerLayer.removeLayer(e.m); markers.delete(id); }
   // Drawing order among the markers: the top of the list from the last to the first, then the chosen place.
-  const front = `${dense ? rows.slice(0, featured).map((r) => r.place.id).join(' ') : ''}|${state.selected ?? ''}`;
+  const front = `${rows.slice(0, featured).map((r) => r.place.id).join(' ')}|${state.selected ?? ''}`;
   if (front === lastFront) return;
   lastFront = front;
-  if (dense) for (let i = featured - 1; i >= 0; i--) markers.get(rows[i].place.id)?.m.bringToFront();
+  for (let i = featured - 1; i >= 0; i--) markers.get(rows[i].place.id)?.m.bringToFront();
   if (state.selected) markers.get(state.selected)?.m.bringToFront();
 }
 
@@ -967,11 +962,18 @@ function renderMapNote() {
   look.textContent = s.lookHere;
   const me = $('#btn-me');
   me.hidden = !n.me;
-  me.querySelector('span')!.textContent = n.retry ? s.tryLocation : s.backToMe;
-  me.classList.toggle('retry', n.retry);
+  me.querySelector('span')!.textContent = n.use ? s.useLocation : n.retry ? s.tryLocation : s.backToMe;
+  me.classList.toggle('retry', n.retry || n.use);
   note.hidden = !text && !n.look && !n.me;
   note.classList.toggle('buttons-only', !text);
   app.classList.toggle('look-away', n.look);
+  // Your position: following the phone, and on a spot of your own while fixes still come, so the map shows both where
+  // you look and where you are.
+  if (n.dot && loc.lastFix) {
+    const ll: L.LatLngExpression = [loc.lastFix.lat, loc.lastFix.lon];
+    if (!meMarker) meMarker = L.marker(ll, { icon: meIcon, interactive: false, keyboard: false }).addTo(map);
+    else meMarker.setLatLng(ll);
+  } else if (meMarker) { meMarker.remove(); meMarker = null; }
   // A rough fix draws how far off it may be, so the exact-looking dot is not taken at its word.
   if (n.rough && loc.lastFix) {
     const ll: L.LatLngExpression = [loc.lastFix.lat, loc.lastFix.lon];
@@ -1350,6 +1352,8 @@ Object.defineProperty(window, 'kilato', {
     markers: () => [...markers.keys()],
     /** Where a place's marker is drawn, in pixels from the map's top left corner, so a test can tap it. */
     point: (id: string) => { const e = markers.get(id); if (!e) return null; const pt = map.latLngToContainerPoint(e.m.getLatLng()); return { x: pt.x, y: pt.y }; },
+    /** Where the map draws your position, or null. */
+    me: () => (meMarker ? { lat: meMarker.getLatLng().lat, lon: meMarker.getLatLng().lng } : null),
     /** The places drawn as full markers, which take taps; the rest are dots. */
     pins: () => [...markers].filter(([, e]) => e.big).map(([id]) => id),
     mode: () => state.mode,

@@ -16,12 +16,12 @@ test("the page starts at the tests' fixed clock, and its time runs on", async ({
 });
 
 const MOMENTS = [
-  ['a Monday at 04:17, when the weekly publish runs in winter', '2026-12-14T04:17:00+01:00'],
-  ['Easter Monday at 05:17, in summer time', '2027-03-29T05:17:00+02:00'],
-  ['Christmas Day at noon', '2026-12-25T12:00:00+01:00'],
+  ['a Monday at 04:17, when the weekly publish runs in winter', '2026-12-14T04:17:00+01:00', false],
+  ['Easter Monday at 05:17, in summer time', '2027-03-29T05:17:00+02:00', true],
+  ['Christmas Day at noon', '2026-12-25T12:00:00+01:00', true],
 ] as const;
 
-for (const [name, at] of MOMENTS) {
+for (const [name, at, holiday] of MOMENTS) {
   test.describe(name, () => {
     test.use({ clockAt: at });
 
@@ -37,7 +37,8 @@ for (const [name, at] of MOMENTS) {
       await expect(page.locator('#count')).toHaveText(String(open.length));
       expect((await rows(page)).every((r) => r.open === 'open')).toBe(true);
       const note = page.locator('#feature-notes .feature-note');
-      if (unknown) await expect(note).toHaveText(`${unknown} more without known hours are left out.`);
+      // On a holiday most of them have hours that say nothing about the holiday: the line says so, not "without hours".
+      if (unknown) await expect(note).toHaveText(holiday ? `${unknown} more are left out: no hours, or hours that are not sure on a public holiday.` : `${unknown} more without known hours are left out.`);
       await chip.click();
       await expect(page.locator('#count')).toHaveText(String(all.length));
       await expect(note).toHaveCount(0);

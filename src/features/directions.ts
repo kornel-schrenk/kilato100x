@@ -12,7 +12,9 @@ const TEXT = {
 
 export function directionsUrl(p: Place, label: string, ua: string): string {
   const ll = `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && /Mobile/.test(ua))) return `https://maps.apple.com/?daddr=${ll}&q=${encodeURIComponent(label)}`;
+  // Apple Maps reads q as a search unless a place is given with ll or address; beside daddr it may search for the name
+  // and not route. daddr alone is the documented way to ask for directions to a point.
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && /Mobile/.test(ua))) return `https://maps.apple.com/?daddr=${ll}`;
   if (/Android/.test(ua)) return `geo:${ll}?q=${ll}(${encodeURIComponent(label)})`;
   return `https://www.openstreetmap.org/?mlat=${p.lat.toFixed(5)}&mlon=${p.lon.toFixed(5)}#map=18/${ll.replace(',', '/')}`;
 }
