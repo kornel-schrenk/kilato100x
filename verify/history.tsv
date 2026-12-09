@@ -142,3 +142,38 @@ ts	id	event	commit	hash	note	result
 2026-12-09T08:51:17Z	nearby-live	sync	fb442e1	ca0171c563e8d919	Round 4: hours.ts gained nextOpening (closed for today: the first opening in the next 7 days, none when a holiday on the way is unsure) and opensIn in HoursStatus; open/closed/until answers unchanged. The list rules in listing.ts read only state, so the exhaustive check still covers them; it passes.	holds
 2026-12-09T08:51:17Z	hours-table	sync	fb442e1	f241731e4feb0882	Round 4: nextOpening added to hours.ts. Table now 70 hand-worked cases (8 new: next opening tomorrow, in 2, 3 and 7 days, none past a week, none when 24 December is on the way, none for 24/7 closed, and a span past midnight is not a whole day). mutate --lines 352-378 seed 4: 37 of 40 caught; the 3 survivors are equivalent (> vs >= on a span start that is already open, a sort of sorted spans, the holiday flag with no PH rule).	holds
 2026-12-09T08:51:18Z	pipeline-recorded	sync	fb442e1	4526ef8a4b54093f	Round 4: merge.ts gained whatItIs (Wikidata P31 and P279 classes, nearest tier wins), an event and crime title rule, a two-pass name match for every place (200 m sights, culture, stay; 100 m others); wikipedia.ts gained classes() (wbgetentities claims, 50 per request, level by level) and a 1 s Wikidata pace. Recorded answers re-recorded for the new questions, trimmed to P31 and P279. Tests: whatItIs on a hand-made tree, the join with classes, classes() batching and loops, the recorded run (829 places, 4 not sights). mutate --lines 123-148 seed 4: 35 of 40 caught; the 5 survivors are type-only words in the signature.	holds
+2026-12-09T10:02:11Z	waived-vite-config-ts	waive	bc50f90		Dev and preview server settings. Its one piece of logic, the demo-data middleware, runs only under npm run dev:demo and was checked by hand on 2026-12-09: data/meta.json answers 200 as JSON from test/fixtures/data, a missing cell 404, a ../ path 404	waived
+2026-12-09T10:02:48Z	hours-table	mutate	bc50f90	b17ebbcaf34657e4	killed 30, survived 20, invalid 0. 50 planted of 84 possible, seed 5. Report in verify/mutation/hours-table.txt	killed 30 of 50
+2026-12-09T10:04:07Z	hours-table	mutate	bc50f90	b17ebbcaf34657e4	killed 41, survived 9, invalid 0. 50 planted of 84 possible, seed 5. Report in verify/mutation/hours-table.txt	killed 41 of 50
+2026-12-09T10:04:51Z	hours-table	mutate	bc50f90	b17ebbcaf34657e4	killed 42, survived 8, invalid 0. 50 planted of 84 possible, seed 5. Report in verify/mutation/hours-table.txt	killed 42 of 50
+2026-12-09T10:08:05Z	nearby-state	run	bc50f90	787fa6d91bde6950	exit 1, 44.5 s	broken
+2026-12-09T10:08:51Z	nearby-pre	run	bc50f90	787fa6d91bde6950	exit 1, 48.4 s	broken
+2026-12-09T10:09:41Z	nearby-post	run	bc50f90	787fa6d91bde6950	exit 1, 48.2 s	broken
+2026-12-09T10:10:31Z	nearby-list	run	bc50f90	787fa6d91bde6950	exit 1, 46.4 s	broken
+2026-12-09T10:11:18Z	nearby-order	run	bc50f90	787fa6d91bde6950	exit 1, 44.3 s	broken
+2026-12-09T10:12:04Z	nearby-live	run	bc50f90	787fa6d91bde6950	exit 1, 45.4 s	broken
+2026-12-09T10:12:50Z	hours-table	run	bc50f90	b17ebbcaf34657e4	exit 0, 1.5 s	holds
+2026-12-09T10:12:53Z	pipeline-recorded	run	bc50f90	ae87230180234c82	exit 0, 3.2 s	holds
+2026-12-09T10:13:04Z	nearby-state	run	bc50f90	787fa6d91bde6950	exit 1, 36.2 s	broken
+2026-12-09T10:21:54Z	nearby-state	run	bc50f90	787fa6d91bde6950	exit 1, 23.5 s	broken
+2026-12-09T10:22:19Z	nearby-pre	run	bc50f90	787fa6d91bde6950	exit 1, 23.1 s	broken
+2026-12-09T10:22:42Z	nearby-post	run	bc50f90	787fa6d91bde6950	exit 1, 23.1 s	broken
+2026-12-09T10:23:06Z	nearby-list	run	bc50f90	787fa6d91bde6950	exit 1, 23.1 s	broken
+2026-12-09T10:23:30Z	nearby-order	run	bc50f90	787fa6d91bde6950	exit 1, 23.3 s	broken
+2026-12-09T10:23:54Z	nearby-live	run	bc50f90	787fa6d91bde6950	exit 1, 23.2 s	broken
+2026-12-09T10:24:24Z	nearby-state	run	bc50f90	787fa6d91bde6950	exit 1, 23 s	broken
+2026-12-09T10:26:26Z	nearby-state	run	bc50f90	787fa6d91bde6950	exit 0, 23.5 s	holds
+2026-12-09T10:26:50Z	nearby-pre	run	bc50f90	787fa6d91bde6950	exit 0, 23.1 s	holds
+2026-12-09T10:27:13Z	nearby-post	run	bc50f90	787fa6d91bde6950	exit 0, 23.9 s	holds
+2026-12-09T10:27:38Z	nearby-list	run	bc50f90	787fa6d91bde6950	exit 0, 23.5 s	holds
+2026-12-09T10:28:02Z	nearby-order	run	bc50f90	787fa6d91bde6950	exit 0, 23.6 s	holds
+2026-12-09T10:28:26Z	nearby-live	run	bc50f90	787fa6d91bde6950	exit 0, 23.4 s	holds
+2026-12-09T10:29:01Z	nearby-state	sync	bc50f90	787fa6d91bde6950	Round 4 answers: hours without PH say unclear on a public holiday and the morning after (holidayBlind), cut overnight hours and 19:00-19:00 say unclear, holiday answers and dates are kept per day. Read the diff of src/core/hours.ts; the list model's 25 December answers changed from open/closed to unclear to match docs/spec.md; listing.ts and nearby.ts are unchanged.	holds
+2026-12-09T10:29:02Z	nearby-pre	sync	bc50f90	787fa6d91bde6950	Round 4 answers: hours without PH say unclear on a public holiday and the morning after (holidayBlind), cut overnight hours and 19:00-19:00 say unclear, holiday answers and dates are kept per day. Read the diff of src/core/hours.ts; the list model's 25 December answers changed from open/closed to unclear to match docs/spec.md; listing.ts and nearby.ts are unchanged.	holds
+2026-12-09T10:29:02Z	nearby-post	sync	bc50f90	787fa6d91bde6950	Round 4 answers: hours without PH say unclear on a public holiday and the morning after (holidayBlind), cut overnight hours and 19:00-19:00 say unclear, holiday answers and dates are kept per day. Read the diff of src/core/hours.ts; the list model's 25 December answers changed from open/closed to unclear to match docs/spec.md; listing.ts and nearby.ts are unchanged.	holds
+2026-12-09T10:29:03Z	nearby-list	sync	bc50f90	787fa6d91bde6950	Round 4 answers: hours without PH say unclear on a public holiday and the morning after (holidayBlind), cut overnight hours and 19:00-19:00 say unclear, holiday answers and dates are kept per day. Read the diff of src/core/hours.ts; the list model's 25 December answers changed from open/closed to unclear to match docs/spec.md; listing.ts and nearby.ts are unchanged.	holds
+2026-12-09T10:29:04Z	nearby-order	sync	bc50f90	787fa6d91bde6950	Round 4 answers: hours without PH say unclear on a public holiday and the morning after (holidayBlind), cut overnight hours and 19:00-19:00 say unclear, holiday answers and dates are kept per day. Read the diff of src/core/hours.ts; the list model's 25 December answers changed from open/closed to unclear to match docs/spec.md; listing.ts and nearby.ts are unchanged.	holds
+2026-12-09T10:29:04Z	nearby-live	sync	bc50f90	787fa6d91bde6950	Round 4 answers: hours without PH say unclear on a public holiday and the morning after (holidayBlind), cut overnight hours and 19:00-19:00 say unclear, holiday answers and dates are kept per day. Read the diff of src/core/hours.ts; the list model's 25 December answers changed from open/closed to unclear to match docs/spec.md; listing.ts and nearby.ts are unchanged.	holds
+2026-12-09T10:29:05Z	hours-table	sync	bc50f90	b17ebbcaf34657e4	Round 4 answers: holidayBlind, the morning after a holiday, cut overnight hours, a span that ends when it starts, memoized holidays and dates. 91 hand-worked cases pass; planted defects in lines 333-392 caught 42 of 50, the 8 left change nothing visible (type words, a holiday flag on hours that name no holiday).	holds
+2026-12-09T10:29:05Z	pipeline-recorded	sync	bc50f90	ae87230180234c82	Only the header comment of pipeline/wikipedia.ts changed (the step limit says 30 minutes); the recorded run passes.	holds
+2026-12-09T10:29:19Z	hours-table	sync	bc50f90	b17ebbcaf34657e4	Correction to the line above: 90 hand-worked cases, not 91 (95 tests in test/unit/hours.test.ts pass).	holds

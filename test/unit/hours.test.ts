@@ -13,7 +13,7 @@ const at = (iso: string): Local => {
 };
 
 // 2026-12-08 is a Tuesday. 2026-12-12 a Saturday. 2026-12-13 a Sunday. 2026-12-25 (Friday) and 2027-03-15 (Monday) are holidays.
-type Case = [value: string, when: string, state: 'open' | 'closed' | 'unclear', extra?: { until?: string; opensAt?: string | null; opensIn?: number; allDay?: boolean }];
+type Case = [value: string, when: string, state: 'open' | 'closed' | 'unclear', extra?: { until?: string | null; opensAt?: string | null; opensIn?: number; allDay?: boolean }];
 const CASES: Case[] = [
   // 1-4: a weekday range, at the edges
   ['Mo-Fr 08:00-18:00', '2026-12-08 17:59', 'open', { until: '18:00' }],
@@ -35,8 +35,8 @@ const CASES: Case[] = [
   // 13-14: public holidays
   ['Mo-Fr 08:00-18:00; PH off', '2026-12-25 10:00', 'closed'],
   ['Mo-Su 08:00-20:00; PH 10:00-14:00', '2027-03-15 09:00', 'closed', { opensAt: '10:00' }],
-  // 15: a weekday rule still applies on a holiday when the value never mentions PH
-  ['Mo-Fr 08:00-18:00', '2026-12-25 10:00', 'open', { until: '18:00' }],
+  // 15: hours that never mention PH say nothing about a holiday, and banks and offices are shut then: no answer
+  ['Mo-Fr 08:00-18:00', '2026-12-25 10:00', 'unclear'],
   // 16-17: always open, and an "off" day
   ['24/7', '2026-12-13 03:00', 'open', { allDay: true }],
   ['Mo-Sa 10:00-18:00; Su off', '2026-12-13 12:00', 'closed'],
@@ -46,7 +46,8 @@ const CASES: Case[] = [
   // 20: a date range across the year end
   ['Dec 24-Jan 06 off; Mo-Fr 09:00-17:00', '2026-12-08 10:00', 'open', { until: '17:00' }],
   // 21: daylight saving: 2027-03-28 is the Sunday the clocks go from 02:00 to 03:00; 03:30 wall clock is inside 01:00-04:00
-  ['Su 01:00-04:00', '2027-03-28 03:30', 'open', { until: '04:00' }],
+  // (it is Easter Sunday too, so the value names PH)
+  ['Su,PH 01:00-04:00', '2027-03-28 03:30', 'open', { until: '04:00' }],
   // 22-23: tolerated spellings
   ['Mon-Fri 8:00-17:00', '2026-12-08 08:30', 'open', { until: '17:00' }],
   ['Mo-Fr: 08:00-17:00', '2026-12-08 08:30', 'open', { until: '17:00' }],
@@ -61,10 +62,10 @@ const CASES: Case[] = [
   ['Mo-Su 11:00-22:30+', '2026-12-08 12:00', 'unclear'],
   ['Mo-Fr 08:00-17:00 || "by appointment"', '2026-12-08 10:00', 'unclear'],
   ['week 01-53/2 Fr 09:00-17:00', '2026-12-11 10:00', 'unclear'],
-  // 32: a later rule that selects the day hours run into is not settled by the spec, so no answer
-  // A later normal rule for the day cancels the run-on from the night before (specification example); an additional rule keeps it.
-  ['Mo-Fr 22:00-03:00; Sa 12:00-14:00', '2026-12-12 01:00', 'closed', { opensAt: '12:00' }],
-  ['Sa 16:00-03:00; Su 16:00-23:00', '2026-12-13 01:00', 'closed', { opensAt: '16:00' }],
+  // 32: a later normal rule for the day cuts the run-on from the night before in the specification, but most mappers mean
+  // it open: no answer while the cut hours would run, an answer after them; an additional rule keeps the run-on.
+  ['Mo-Fr 22:00-03:00; Sa 12:00-14:00', '2026-12-12 01:00', 'unclear'],
+  ['Sa 16:00-03:00; Su 16:00-23:00', '2026-12-13 01:00', 'unclear'],
   ['Sa 16:00-03:00, Su 16:00-23:00', '2026-12-13 01:00', 'open', { until: '03:00' }],
   // 33-34: 24 December: unsure whether PH applies, so a PH rule only answers when both readings agree
   ['Mo-Su 08:00-20:00; PH off', '2026-12-24 10:00', 'unclear'],
@@ -96,7 +97,7 @@ const CASES: Case[] = [
   ['24/7; Dec 25 off', '2026-12-25 12:00', 'closed'],
   ['24/7; Dec 25 off', '2026-12-24 12:00', 'open', { allDay: true }],
   ['24/7 closed', '2026-12-08 12:00', 'closed'],
-  ['Mo-Su 10:00-10:00', '2026-12-08 15:00', 'open'],
+  ['Mo-Su 10:00-10:00', '2026-12-08 15:00', 'unclear'], // more often a typo than a whole day
   // 57-61: Hungarian holidays at the edges of the list, and a 24th that is not in December
   ['Mo-Su 10:00-18:00; PH off', '2027-01-01 12:00', 'closed'],
   ['Mo-Su 10:00-18:00; PH off', '2026-12-26 12:00', 'closed'],
@@ -113,6 +114,26 @@ const CASES: Case[] = [
   // 68-69: an opening eight days ahead is past the week and not said; a span past midnight is not a whole day
   ['Dec 16 10:00-12:00', '2026-12-08 13:00', 'closed', { opensAt: null }],
   ['Mo-Su 10:00-02:00', '2026-12-08 23:00', 'open', { until: '02:00' }],
+  // 70-79: the fourth review's holidays, bars after midnight and a typo
+  ['Mo-Fr 08:00-18:00', '2026-12-24 10:00', 'unclear'], // 24 December, no PH
+  ['24/7', '2026-12-25 12:00', 'open', { allDay: true }],
+  ['Mo-Fr 08:00-18:00; Dec 25 off', '2026-12-25 12:00', 'closed'], // the value names the date
+  ['Mo-Su 18:00-02:00', '2026-12-27 01:00', 'unclear'], // run-on from the evening of 26 December
+  ['Mo-Su 18:00-02:00', '2026-12-27 20:00', 'open', { until: '02:00' }],
+  ['Mo-Su 18:00-02:00', '2026-12-28 01:00', 'open', { until: '02:00' }],
+  ['Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00', '2026-12-13 00:30', 'unclear'], // Szimpla Kert, Saturday night
+  ['Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00', '2026-12-13 05:00', 'closed', { opensAt: '09:00' }],
+  ['Mo-Fr 08:00-18:00', '2026-12-23 19:00', 'closed', { opensAt: null }], // no "opens tomorrow" on 24 December
+  ['Mo-Fr 19:00-19:00', '2026-12-08 12:00', 'unclear'],
+  // 80-86: the edges of those rules
+  ['24/7; Su off', '2026-12-25 12:00', 'unclear'], // 24/7 with a weekday rule is not plain 24/7
+  ['08:00-18:00', '2026-12-25 12:00', 'unclear'], // no weekday, no 24/7, no date: says nothing about the holiday
+  ['Mo-Su 08:00-18:00; Dec 23-26 10:00-12:00', '2026-12-25 11:00', 'unclear'], // four days is a season, not the date
+  ['Mo-Su 00:00-01:30,20:00-03:00', '2026-12-27 01:00', 'unclear'], // open either way, but until 01:30 or 03:00
+  ['Mo-Su 08:00-20:00; PH 10:00-14:00', '2026-12-24 11:00', 'open', { until: null }], // open both ways, closing time unsure
+  ['Mo-Su 18:00-02:00', '2026-12-08 00:00', 'open', { until: '02:00' }], // midnight itself, inside the run-on
+  ['Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00', '2026-12-13 04:00', 'closed', { opensAt: '09:00' }], // cut hours over
+  ['Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00', '2026-12-13 03:59', 'unclear'], // their last minute
 ];
 
 const hhmm = (min: number | undefined) => (min == null ? undefined : `${String(Math.floor((min % 1440) / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
@@ -122,6 +143,7 @@ for (const [i, [value, when, state, extra]] of CASES.entries()) {
     const r = hoursAt(parseHours(value), at(when));
     assert.equal(r.state, state, `reason: ${r.reason ?? '-'}`);
     if (extra?.until) assert.equal(hhmm(r.until), extra.until);
+    if (extra?.until === null) assert.equal(r.until, undefined, 'no closing time is guessed');
     if (extra?.opensAt) assert.equal(hhmm(r.opensAt), extra.opensAt);
     if (extra?.opensAt === null) assert.equal(r.opensAt, undefined, 'no opening is guessed');
     if (extra?.opensAt) assert.equal(r.opensIn, extra.opensIn, 'days ahead');

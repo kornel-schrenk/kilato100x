@@ -62,14 +62,14 @@ export const TIMES = {
   tue2359: t(2026, 12, 8, 1, 23, 59), // the last minute of a day, after every closing time
   tue0800: t(2026, 12, 8, 1, 8, 0),
   tue0830: t(2026, 12, 8, 1, 8, 30),
-  xmas1000: t(2026, 12, 25, 4, 10, 0), // a Friday and a public holiday; none of these hours say PH, so it is a Friday
+  xmas1000: t(2026, 12, 25, 4, 10, 0), // a Friday and a public holiday; none of these hours say PH, so the page cannot tell
 };
 const nameOf = (time) => Object.keys(TIMES).find((k) => JSON.stringify(TIMES[k]) === JSON.stringify(time));
 // Closing times are exclusive: 08:30 is closed for 07:30-08:30. The full hours table is test/unit/hours.test.ts.
 const OPEN = {
-  [H.daily8to18]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'open', tue0830: 'open', xmas1000: 'open' },
-  [H.weekdays9to17]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'closed', tue0830: 'closed', xmas1000: 'open' },
-  [H.early]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'open', tue0830: 'closed', xmas1000: 'closed' },
+  [H.daily8to18]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'open', tue0830: 'open', xmas1000: 'unclear' },
+  [H.weekdays9to17]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'closed', tue0830: 'closed', xmas1000: 'unclear' },
+  [H.early]: { wed0000: 'closed', tue2359: 'closed', tue0800: 'open', tue0830: 'closed', xmas1000: 'unclear' },
   [H.comment]: { wed0000: 'unclear', tue2359: 'unclear', tue0800: 'unclear', tue0830: 'unclear', xmas1000: 'unclear' },
 };
 const expectedHours = (p, time) => (p.hours ? OPEN[p.hours][nameOf(time)] : null);

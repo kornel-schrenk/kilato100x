@@ -28,6 +28,7 @@ type Rule = {
   times: [number, number][]; // minutes from 00:00 of the selected day, end may pass 1440
   closed: boolean;
   additional: boolean; // joined to the rule before with ","
+  is247?: boolean; // written as 24/7
 };
 export type ParsedHours = { ok: true; rules: Rule[]; usesPH: boolean } | { ok: false; reason: string };
 
@@ -172,7 +173,9 @@ export function parseHours(value: string | undefined | null): ParsedHours {
       let to = (toTok as { v: number }).v;
       pos++;
       if (from >= 1440) fail('start after 24:00');
-      if (to <= from) to += 1440; // past midnight
+      // "19:00-19:00" is far more often a typo (07:00-19:00) than a whole day: unknown over wrong.
+      if (to === from || to === from + 1440) fail('a span that ends when it starts');
+      if (to < from) to += 1440; // past midnight
       if (to - from > 1440) fail('span longer than a day');
       out.push([from, to]);
       if (isP(peek(), ',') && peek(1)?.t === 'time') { pos++; continue; }
@@ -190,7 +193,7 @@ export function parseHours(value: string | undefined | null): ParsedHours {
       let rule: Rule;
       if (peek()?.t === '247') {
         pos++;
-        rule = { index: rules.length, months: null, weekdays: null, ph: false, times: [[0, 1440]], closed: false, additional };
+        rule = { index: rules.length, months: null, weekdays: null, ph: false, times: [[0, 1440]], closed: false, additional, is247: true };
         if (peek()?.t === 'mod') {
           const m = (peek() as { v: string }).v;
           pos++;
@@ -243,9 +246,18 @@ export function weekdayOf(y: number, m: number, d: number): number {
   return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
 }
 
-function addDays(y: number, m: number, d: number, n: number): { y: number; m: number; d: number; wd: number } {
-  const t = new Date(Date.UTC(y, m - 1, d + n));
-  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), wd: (t.getUTCDay() + 6) % 7 };
+type Day = { readonly y: number; readonly m: number; readonly d: number; readonly wd: number };
+const dayCache = new Map<number, Day>();
+/** A date n days on. Asked for every place on every list update, so each answer is kept (a few dozen days a visit). */
+function addDays(y: number, m: number, d: number, n: number): Day {
+  const key = ((y * 13 + m) * 32 + d) * 64 + n + 32;
+  let v = dayCache.get(key);
+  if (!v) {
+    const t = new Date(Date.UTC(y, m - 1, d + n));
+    v = Object.freeze({ y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), wd: (t.getUTCDay() + 6) % 7 });
+    dayCache.set(key, v);
+  }
+  return v;
 }
 
 /** Easter Sunday (Gregorian), by the anonymous algorithm. */
@@ -264,6 +276,15 @@ export function easter(y: number): { m: number; d: number } {
  * 24 December answers 'unsure': shops close early and the rules have changed, so a `PH` rule that day is not trusted.
  */
 export function hungarianHoliday(y: number, m: number, d: number): boolean | 'unsure' {
+  // Asked for every place on every list update: the answer for a day is worked out once.
+  const key = y * 10000 + m * 100 + d;
+  let v = holidayCache.get(key);
+  if (v === undefined) { v = holidayOf(y, m, d); holidayCache.set(key, v); }
+  return v;
+}
+const holidayCache = new Map<number, boolean | 'unsure'>();
+
+function holidayOf(y: number, m: number, d: number): boolean | 'unsure' {
   const fixed = [[1, 1], [3, 15], [5, 1], [8, 20], [10, 23], [11, 1], [12, 25], [12, 26]];
   if (fixed.some(([fm, fd]) => fm === m && fd === d)) return true;
   if (m === 12 && d === 24) return 'unsure';
@@ -305,12 +326,35 @@ function planDay(rules: Rule[], day: { m: number; d: number; wd: number }, holid
 }
 
 /**
+ * Hours that do not name `PH` say nothing about public holidays, and on most of them banks, offices and many shops are
+ * shut whatever their weekday hours say. Such hours are trusted on a holiday (or on 24 December) only when they are
+ * 24/7 with no weekday rule, or when a rule names that very date, such as `Dec 25 off` or `Dec 24 10:00-14:00`.
+ */
+function holidayBlind(rules: Rule[], day: { y: number; m: number; d: number }): boolean {
+  if (hungarianHoliday(day.y, day.m, day.d) === false) return false;
+  if (rules.some((r) => r.is247) && rules.every((r) => !r.weekdays)) return false;
+  const datedToday = (r: Rule) => !!r.months?.some((g) => g.fm === g.tm && g.td - g.fd <= 2 && inDateRange(day.m, day.d, g));
+  return !rules.some(datedToday);
+}
+
+/**
  * Whether the place is open at a Budapest wall-clock minute, and until when (open) or from when (closed, later today).
  * On a day whose holiday status is uncertain, both readings are evaluated, and only an answer they agree on is given.
+ * Hours that do not name `PH` give no answer on a public holiday, nor early the next morning where hours from the
+ * holiday evening would decide it.
  */
 export function hoursAt(parsed: ParsedHours, local: Local): HoursStatus {
   if (!parsed.ok) return { state: 'unclear', reason: parsed.reason };
   const prev = addDays(local.y, local.m, local.d, -1);
+  if (!parsed.usesPH) {
+    if (holidayBlind(parsed.rules, local)) return { state: 'unclear', reason: 'public holiday' };
+    if (holidayBlind(parsed.rules, prev)) {
+      const a = evaluate(parsed.rules, local, false, false);
+      const b = evaluate(parsed.rules, local, false, false, true);
+      if (a.state !== b.state || a.until !== b.until) return { state: 'unclear', reason: 'public holiday yesterday' };
+      return a;
+    }
+  }
   const options = (h: boolean | 'unsure'): boolean[] => (h === 'unsure' ? [false, true] : [h]);
   const todayOpts = parsed.usesPH ? options(hungarianHoliday(local.y, local.m, local.d)) : [false];
   const prevOpts = parsed.usesPH ? options(hungarianHoliday(prev.y, prev.m, prev.d)) : [false];
@@ -322,7 +366,8 @@ export function hoursAt(parsed: ParsedHours, local: Local): HoursStatus {
   return { state: 'unclear', reason: 'depends on whether 24 December counts as a holiday' };
 }
 
-function evaluate(rules: Rule[], local: Local, hToday: boolean, hPrev: boolean): HoursStatus {
+/** prevGone: yesterday's hours are not known (a holiday), so nothing runs on from them. */
+function evaluate(rules: Rule[], local: Local, hToday: boolean, hPrev: boolean, prevGone = false): HoursStatus {
   const today = { m: local.m, d: local.d, wd: local.wd };
   const prev = addDays(local.y, local.m, local.d, -1);
   const parsed = { rules };
@@ -333,9 +378,11 @@ function evaluate(rules: Rule[], local: Local, hToday: boolean, hPrev: boolean):
   // A later normal rule that selects today replaces everything earlier for today, the hours that run on from yesterday
   // included: the specification's own example, "Sa 16:00-03:00; Su 16:00-23:00", is closed early on Sunday morning,
   // and "Sa 16:00-03:00, Su 16:00-23:00" (an additional rule) is open then.
-  const spill = prevPlan.spans
-    .filter((s) => s.to > 1440 && !(plan.lastOverride > s.rule))
-    .map((s) => ({ from: 0, to: s.to - 1440, rule: s.rule }));
+  const late = prevGone ? [] : prevPlan.spans.filter((s) => s.to > 1440);
+  const spill = late.filter((s) => !(plan.lastOverride > s.rule)).map((s) => ({ from: 0, to: s.to - 1440, rule: s.rule }));
+  // The specification cuts those hours, but most people who write "Sa 12:00-04:00; Su 09:00-04:00" mean the bar is open
+  // at 00:30 on Sunday. While a cut span would have run, the page does not say "Closed": it says it cannot tell.
+  const cut = late.some((s) => plan.lastOverride > s.rule && t < s.to - 1440);
   const spans = [...spill, ...plan.spans].sort((a, b) => a.from - b.from);
   const open = spans.find((s) => s.from <= t && t < s.to);
   if (open) {
@@ -352,6 +399,7 @@ function evaluate(rules: Rule[], local: Local, hToday: boolean, hPrev: boolean):
     if (start === 0 && until >= 1440) return { state: 'open', allDay: true };
     return { state: 'open', until };
   }
+  if (cut) return { state: 'unclear', reason: "a later rule cuts yesterday's hours past midnight" };
   const next = spans.filter((s) => s.from > t).sort((a, b) => a.from - b.from)[0];
   if (next) return { state: 'closed', opensAt: next.from };
   const later = nextOpening(rules, local);
@@ -366,6 +414,7 @@ function nextOpening(rules: Rule[], local: Local): { opensAt: number; opensIn: n
   const usesPH = rules.some((r) => r.ph);
   for (let k = 1; k <= 7; k++) {
     const day = addDays(local.y, local.m, local.d, k);
+    if (!usesPH && holidayBlind(rules, day)) return null; // a holiday on the way: no promise past it
     const h = usesPH ? hungarianHoliday(day.y, day.m, day.d) : false;
     const firsts = (h === 'unsure' ? [false, true] : [h]).map((hol) => {
       const spans = planDay(rules, day, hol).spans;

@@ -32,8 +32,12 @@ npm run data   # first time only: builds public/data from OpenStreetMap and Wiki
 npm run dev
 ```
 
-Open the address Vite prints. A phone on the same network can open the "Network" address. Phones only share location
-with `https://` pages or `localhost`, so on a phone use the published page, or tap the map instead.
+Open the address Vite prints. To try the page at once without building the data, `npm run dev:demo` uses the recorded
+test slice (the cells around Deák tér, Újpest centre and Csepel centre).
+
+The dev server answers on this computer only. `npm run dev:lan` opens it to your local network, so a phone on it can
+open the "Network" address. Phones only share location with `https://` pages or `localhost`, so on a phone use the
+published page, or tap the map instead.
 
 `npm run data` needs Python 3 with `pip install osmium==4.3.2`, and about 400 MB in `.cache/`. It downloads the
 Geofabrik Hungary extract (332 MB) and asks Wikipedia for the geotagged articles in Budapest, one request at a time.

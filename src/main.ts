@@ -24,7 +24,8 @@ const PAGE = 60; // rows rendered per batch
 const STALE_DAYS = 10;
 const LANG_KEY = 'kilato.lang';
 
-type GpsStatus = 'idle' | 'locating' | 'ok' | 'denied' | 'unavailable';
+/** lost: following the phone, a fix came and then an error (a metro, a tunnel, location turned off at the system level). */
+type GpsStatus = 'idle' | 'locating' | 'ok' | 'denied' | 'unavailable' | 'lost';
 type Mode = 'gps' | 'manual' | 'none';
 
 const phoneLang = phoneLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]);
@@ -162,6 +163,24 @@ const SharpCanvas = L.Canvas.extend({
     this._ctx.translate(-b.min.x, -b.min.y);
     this.fire('update');
   },
+  /**
+   * A tap opens the marker whose centre is nearest to it. Leaflet's own test takes the last one drawn within reach
+   * (radius plus tolerance, about 12 px), so in a dense street a tap on one marker's centre opened its neighbour.
+   * Equally near: the one on top.
+   */
+  _onClick(this: any, e: MouseEvent) {
+    const point = this._map.mouseEventToLayerPoint(e);
+    let hit: any = null;
+    let best = Infinity;
+    for (let order = this._drawFirst; order; order = order.next) {
+      const layer = order.layer;
+      if (!layer.options.interactive || !layer._containsPoint(point)) continue;
+      if ((e.type === 'click' || e.type === 'preclick') && this._map._draggableMoved(layer)) continue;
+      const d = point.distanceTo(layer._point);
+      if (d <= best) { best = d; hit = layer; }
+    }
+    this._fireEvent(hit ? [hit] : false, e);
+  },
 });
 // Two canvases in panes of their own: the small dots at the back, which take no taps (they cover the circle, so a tap
 // anywhere would open some place nobody aimed at), and the full markers above them, which do.
@@ -293,6 +312,9 @@ const dataUrl = (path: string) => new URL(`data/${path}`, document.baseURI).toSt
 async function loadMeta() {
   const res = await fetch(dataUrl('meta.json'), { cache: 'no-cache' });
   if (!res.ok) throw new Error(`meta ${res.status}`);
+  // The dev server answers a missing file with the page itself: on a fresh checkout that means no data was built yet.
+  noData = import.meta.env.DEV && !(res.headers.get('content-type') ?? '').includes('json');
+  if (noData) throw new Error('no data built');
   const meta = (await res.json()) as Meta;
   // Data of another version means this copy of the page is older (or newer) than the files: reloading fetches the match.
   if (meta.v !== DATA_VERSION) { dataMismatch = true; throw new Error(`data version ${meta.v}, page reads ${DATA_VERSION}`); }
@@ -371,7 +393,8 @@ function hoursText(h: HoursStatus | null): { text: string; cls: string } | null 
     const when = h.opensIn ? s.opensOn(h.opensIn, (list.now.wd + h.opensIn) % 7, at) : s.opens(at);
     return { text: `${s.closed} · ${when}`, cls: 'closed' };
   }
-  return { text: s.unclear, cls: 'unclear' };
+  // On a public holiday most hours say nothing about it: the row says why it cannot tell.
+  return { text: h.reason?.startsWith('public holiday') ? s.holiday : s.unclear, cls: 'unclear' };
 }
 
 function distanceHtml(m: number): string {
@@ -419,9 +442,10 @@ function withFeatures(rows: Row[]): Row[] {
 function renderTools() {
   const tools = $('#tools');
   const html = FEATURES.filter((f) => f.slot !== 'chips').map((f) => f.tools?.(featureCtx) ?? '').join('');
+  tools.hidden = !html || state.outside;
+  if (lastHtml.get(tools) === html) return; // reading the scroll position would make the browser lay out the page now
   const scrolled = tools.scrollLeft;
   setHtml(tools, html);
-  tools.hidden = !html || state.outside;
   keepInView(tools, scrolled);
 }
 
@@ -498,20 +522,41 @@ function renderRows(box: HTMLElement) {
     return;
   }
   const tpl = document.createElement('template');
-  shownRows = next.map((r, i) => {
+  const oldIndex = new Map(shownRows.map((r, i) => [r.el, i]));
+  shownRows = next.map((r) => {
     const was = old.get(r.id);
-    let el: Element;
     if (was && was.html === r.html) {
-      el = was.el;
-      if (was.dist !== r.dist) el.querySelector('.dist')!.innerHTML = r.dist;
-    } else {
-      tpl.innerHTML = withDist(r.html, r.dist);
-      el = tpl.content.firstElementChild!;
+      if (was.dist !== r.dist) was.el.querySelector('.dist')!.innerHTML = r.dist;
+      return { ...r, el: was.el };
     }
-    if (box.children[i] !== el) box.insertBefore(el, box.children[i] ?? null);
-    return { ...r, el };
+    tpl.innerHTML = withDist(r.html, r.dist);
+    return { ...r, el: tpl.content.firstElementChild! };
   });
-  while (box.children.length > next.length) box.lastElementChild!.remove();
+  const keep = new Set(shownRows.map((r) => r.el));
+  for (const el of [...box.children]) if (!keep.has(el)) el.remove();
+  // Rows that stay in the same order among themselves stay put; only the others move, from the end backwards.
+  const stay = inOrder(shownRows.map((r) => oldIndex.get(r.el) ?? -1));
+  for (let i = shownRows.length - 1; i >= 0; i--) {
+    if (stay.has(i)) continue;
+    const ref = shownRows[i + 1]?.el ?? null;
+    if (shownRows[i].el.nextElementSibling !== ref || !shownRows[i].el.isConnected) box.insertBefore(shownRows[i].el, ref);
+  }
+}
+
+/** The positions of a longest increasing run in `a` (ignoring -1): the rows that need not move. */
+function inOrder(a: number[]): Set<number> {
+  const tails: number[] = []; // index into a of the smallest tail of a run of each length
+  const prev: number[] = new Array(a.length).fill(-1);
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] < 0) continue;
+    let lo = 0, hi = tails.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (a[tails[mid]] < a[i]) lo = mid + 1; else hi = mid; }
+    prev[i] = lo > 0 ? tails[lo - 1] : -1;
+    tails[lo] = i;
+  }
+  const out = new Set<number>();
+  for (let i = tails.length ? tails[tails.length - 1] : -1; i >= 0; i = prev[i]) out.add(i);
+  return out;
 }
 
 /** A row without its distance: the distance goes into DIST_SLOT, so a walk step can change it alone. */
@@ -631,6 +676,20 @@ function renderChips() {
   const leadBox = $('#lead-tools');
   setHtml(leadBox, lead);
   leadBox.hidden = !lead;
+  // A walk step changes only the counts: they change in place, so the row keeps its scroll and its focus, and the
+  // browser is not made to lay out the page in the middle of the step to read where the row was scrolled to.
+  const shape = `${state.ui}|${[...state.active].join()}`;
+  const ems = chips.querySelectorAll<HTMLElement>('.chip[data-cat]:not([data-cat=""]) em');
+  if (chips.dataset.shape === shape && ems.length === CATEGORIES.length) {
+    CATEGORIES.forEach((c, i) => {
+      const n = String(state.counts[c] ?? 0);
+      if (ems[i].textContent !== n) ems[i].textContent = n;
+      ems[i].parentElement!.classList.toggle('zero', n === '0');
+    });
+    lastHtml.delete(chips);
+    return;
+  }
+  chips.dataset.shape = shape;
   const scrolled = chips.scrollLeft;
   setHtml(chips, all + CATEGORIES.map((c) => {
     const on = state.active.has(c);
@@ -695,6 +754,11 @@ function layerClosed(name: string) {
   history.back();
 }
 
+// A reload with a place, search or About open starts on that layer's history entry, with nothing open: step back to
+// the page's own entry quietly, so the first Back press leaves the page instead of doing nothing.
+const staleLayers = (history.state as { kilato?: number } | null)?.kilato;
+if (typeof staleLayers === 'number' && staleLayers > 0) { quietPops++; history.go(-staleLayers); }
+
 window.addEventListener('popstate', () => {
   if (quietPops) { quietPops--; return; }
   const top = layers[layers.length - 1];
@@ -743,8 +807,14 @@ function renderDetail() {
   const sheet = $('#detail');
   const row = state.rows.find((r) => r.place.id === state.selected);
   if (!row) {
-    if (!sheet.hidden) layerClosed('detail');
-    sheet.hidden = true; app.classList.remove('has-detail'); return;
+    // A filter or a walk took the place out of the list: the choice goes with it, so the sheet does not come back by
+    // itself when the filter is cleared. (Every caller runs after the list is built for the current state.)
+    const wasOpen = !sheet.hidden;
+    state.selected = null;
+    if (wasOpen) layerClosed('detail');
+    sheet.hidden = true; app.classList.remove('has-detail');
+    if (wasOpen) restoreFocus(opener);
+    return;
   }
   if (sheet.hidden) layerOpened('detail');
   const p = row.place;
@@ -816,9 +886,12 @@ let spotTouched = false;
 let accuracy = 0;
 const ROUGH_M = 100;
 let accuracyRing: L.Circle | null = null;
+/** When the last fix came, to say how old the list's position is once fixes stop. */
+let lastFixAt = 0;
 function onFix(pos: GeolocationPosition) {
   const fix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
   state.gps = 'ok';
+  lastFixAt = Date.now();
   state.lastFix = fix;
   askedAgain = false;
   accuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 0;
@@ -844,6 +917,9 @@ function onFix(pos: GeolocationPosition) {
 }
 
 function gpsFailed(status: GpsStatus) {
+  // Following the phone after a fix, an error means the list is about where you were, not where you are: the map note
+  // says so and offers to ask again. Location turned off for the site stays "denied", with its own words.
+  if (state.mode === 'gps' && state.lastFix && status === 'unavailable') status = 'lost';
   state.gps = status;
   if (watchId != null && status === 'denied') { navigator.geolocation.clearWatch(watchId); watchId = null; }
   // No list yet: show Deák tér. Already looking at a spot (the user picked one, or asked for location again): stay there.
@@ -870,9 +946,10 @@ function goManual(c: LatLon, o: { zoom?: number; auto?: boolean; fit?: boolean }
 }
 
 function backToMe() {
-  if (state.gps === 'denied' || !state.lastFix) {
+  if (state.gps === 'denied' || state.gps === 'lost' || !state.lastFix) {
     // Ask again: a phone that allows it this time takes over from the spot, as a late first fix does.
     if (state.gps === 'denied') askedAgain = true;
+    if (state.mode === 'gps') state.gps = 'locating';
     fellBack = true;
     spotTouched = false; // the answer to asking again is worth reading
     if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
@@ -900,7 +977,12 @@ function renderMapNote() {
   const s = t();
   const rough = state.mode === 'gps' && state.gps === 'ok' && accuracy > ROUGH_M;
   let text = '';
+  const stopped = state.mode === 'gps' && (state.gps === 'lost' || state.gps === 'denied');
   if (state.gps === 'locating' && state.mode !== 'manual') text = s.locating;
+  else if (stopped) {
+    const at = new Intl.DateTimeFormat(state.ui === 'hu' ? 'hu-HU' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(lastFixAt);
+    text = state.gps === 'lost' ? s.lost(at) : askedAgain ? s.deniedSettings : s.gpsOff;
+  }
   else if (state.mode === 'manual' && !spotTouched) text = state.gps === 'denied' ? (askedAgain ? s.deniedSettings : s.denied) : state.gps === 'unavailable' ? s.unavailable : s.manual;
   else if (state.mode === 'gps' && lookAway) text = s.lookAway;
   else if (rough) text = s.rough(Math.round(accuracy / 50) * 50);
@@ -913,7 +995,7 @@ function renderMapNote() {
   const me = $('#btn-me');
   const geo = 'geolocation' in navigator;
   // Refused once: offer to ask again. Refused again: only the browser's settings can undo it, and the note says so.
-  const retry = state.mode === 'manual' && state.gps === 'denied' && geo && !askedAgain;
+  const retry = (state.mode === 'manual' && state.gps === 'denied' && geo && !askedAgain) || (stopped && !(state.gps === 'denied' && askedAgain));
   me.hidden = !((state.mode === 'manual' && state.gps !== 'denied' && geo) || retry || (state.mode === 'gps' && lookAway));
   me.querySelector('span')!.textContent = retry ? s.tryLocation : s.backToMe;
   me.classList.toggle('retry', retry);
@@ -1038,7 +1120,7 @@ function runSearch() {
       const d = distanceM(ref, { lat, lon });
       return `<li class="row" style="--cat:${CATEGORY_COLOR[cat]}"><button type="button" class="row-main" data-id="${esc(id)}" data-lat="${lat}" data-lon="${lon}">
         <span class="disc">${categoryIcon(cat)}</span><span class="txt"><span class="name">${esc(name)}</span>${alt ? `<span class="alt">${esc(alt)}</span>` : ''}<span class="meta"><span class="kind">${esc(s.categories[cat])}</span></span></span>
-        <span class="dist">${d < 1000 ? `<b>${roundDistance(d)}</b><small>m</small>` : `<b>${(d / 1000).toFixed(1)}</b><small>km</small>`}</span></button></li>`;
+        <span class="dist">${longDistanceHtml(d)}</span></button></li>`;
     }).join('')
     : `<li class="none">${esc(s.searchEmpty)}</li>`;
   if (hits.length > 30) { more.hidden = false; more.textContent = s.searchMore(30, hits.length); }
@@ -1116,8 +1198,8 @@ function renderStatic() {
   $('#btn-about .sr').textContent = s.about;
   $('#btn-search-close .sr').textContent = s.close;
   $('#btn-about2').textContent = s.about;
-  $('#intro h1').textContent = dataMismatch ? s.newVersionTitle : metaFailed ? s.loadErrorTitle : s.askTitle;
-  $('#intro .lead').textContent = dataMismatch ? s.newVersion : metaFailed ? s.loadError : s.askBody;
+  $('#intro h1').textContent = dataMismatch ? s.newVersionTitle : noData ? s.noDataTitle : metaFailed ? s.loadErrorTitle : s.askTitle;
+  $('#intro .lead').textContent = dataMismatch ? s.newVersion : noData ? s.noData : metaFailed ? s.loadError : s.askBody;
   $('#btn-start').textContent = dataMismatch ? s.reload : metaFailed ? s.retry : s.askButton;
   $('#btn-skip').textContent = s.askSkip;
   $('#btn-skip').hidden = metaFailed;
@@ -1259,6 +1341,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 
 /** The place data could not be reached at start: the first screen says so and its button tries again. */
 let metaFailed = false;
+/** Dev server only: public/data was never built in this checkout. */
+let noData = false;
 /** The data files are of another version than this copy of the page: the button reloads the page. */
 let dataMismatch = false;
 

@@ -51,6 +51,39 @@ test.describe('location refused', () => {
   });
 });
 
+test.describe('a position that stops coming', () => {
+  test('after a fix, an error says since when the position is old and offers to ask again; a new fix clears it', async ({ page }) => {
+    // A stand-in for the phone's location service: the test sends each fix and each error itself.
+    await page.addInitScript(([lat, lon]) => {
+      const w = window as unknown as { __ok?: (p: unknown) => void; __bad?: (e: unknown) => void; __fix: () => void; __fail: (code: number) => void; __asked: number };
+      w.__asked = 0;
+      const pos = () => ({ coords: { latitude: lat, longitude: lon, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() });
+      w.__fix = () => w.__ok?.(pos());
+      w.__fail = (code) => w.__bad?.({ code, message: 'x', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+      const watch = (ok: (p: unknown) => void, bad?: (e: unknown) => void) => { w.__asked++; w.__ok = ok; w.__bad = bad; setTimeout(w.__fix, 30); return w.__asked; };
+      const geo = { getCurrentPosition: watch, watchPosition: watch, clearWatch: () => {} };
+      Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get: () => geo });
+    }, [DEAK.latitude, DEAK.longitude]);
+    await page.goto('./');
+    await page.locator('#btn-start').click();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
+    const note = page.locator('.map-note');
+    await expect(note).toBeHidden();
+    await page.evaluate(() => (window as unknown as { __fail: (c: number) => void }).__fail(3)); // a timeout
+    await expect(note).toContainText(/Your position has not updated since \d\d:\d\d/);
+    expect(await mode(page)).toBe('gps');
+    const retry = page.locator('#btn-me');
+    await expect(retry).toHaveText('Try location again');
+    await retry.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __asked: number }).__asked)).toBe(2);
+    await expect(note).toBeHidden(); // the stand-in answers the new watch with a fix
+    // Location switched off for the site while following: said in its own words.
+    await page.evaluate(() => (window as unknown as { __fail: (c: number) => void }).__fail(1));
+    await expect(note).toContainText('Location was switched off');
+    await expect(retry).toHaveText('Try location again');
+  });
+});
+
 test.describe('a rough position', () => {
   test.use({ geolocation: { ...DEAK, accuracy: 420 }, permissions: ['geolocation'] });
   test('says how rough it is and offers to pick the spot by hand', async ({ page, context }) => {
@@ -82,6 +115,53 @@ test.describe('at Deák tér', () => {
     await expect(page.locator('.open-now')).toHaveAttribute('aria-pressed', 'false');
     await expect(note).toHaveCount(0);
     await expect.poll(async () => (await rows(page)).length).toBe(all.length);
+  });
+
+  test('a tap on the centre of a marker opens that place, even with a neighbour a few pixels away', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openAt(page);
+    const map = (await page.locator('#map').boundingBox())!;
+    // Every full marker's centre on screen, and whether it is in plain view (not under the header, the credit or the edge).
+    const points = () => page.evaluate(([mx, my]) => {
+      const k = (window as unknown as { kilato: { pins(): string[]; point(id: string): { x: number; y: number } | null } }).kilato;
+      return k.pins().map((id) => {
+        const p = k.point(id)!;
+        const free = !!document.elementFromPoint(mx + p.x, my + p.y)?.closest('.leaflet-pins-pane');
+        return { id, x: mx + p.x, y: my + p.y, free };
+      });
+    }, [map.x, map.y]);
+    const ids = (await points()).map((p) => p.id);
+    let tapped = 0, crowded = 0;
+    for (const id of ids) {
+      const all = await points(); // opening a place may pan the map, so measure again
+      const pt = all.find((p) => p.id === id)!;
+      if (!pt.free) continue;
+      const dist = all.filter((o) => o.id !== id).map((o) => Math.hypot(o.x - pt.x, o.y - pt.y));
+      if (dist.some((d) => d < 1)) continue; // drawn on the same spot: either is fair
+      await page.mouse.click(pt.x, pt.y);
+      await expect(page.locator('#detail'), `tap on ${id}`).toHaveAttribute('data-id', id);
+      tapped++;
+      // A neighbour whose reach (radius and tolerance, about 12 px) covers this centre is what used to steal the tap.
+      if (dist.some((d) => d <= 12)) crowded++;
+      await page.locator('#btn-detail-close').click();
+      await expect(page.locator('#detail')).toBeHidden();
+      if (tapped >= 25) break;
+    }
+    expect(tapped).toBeGreaterThanOrEqual(10);
+    expect(crowded, 'some of them had a neighbour within reach').toBeGreaterThan(0);
+  });
+
+  test('a place a filter closed stays closed when the filter is cleared', async ({ page }) => {
+    await openAt(page);
+    const food = (await rows(page)).find((r) => r.cat === 'food')!;
+    await page.locator(`#list .row[data-id="${food.id}"] .row-main`).click();
+    await expect(page.locator('#detail')).toHaveAttribute('data-id', food.id);
+    await page.locator('#chips button[data-cat="sights"]').click();
+    await expect(page.locator('#detail')).toBeHidden();
+    await page.locator('#chips button[data-cat=""]').click();
+    await expect.poll(async () => (await rows(page)).some((r) => r.id === food.id)).toBe(true);
+    await page.waitForTimeout(300);
+    await expect(page.locator('#detail')).toBeHidden();
   });
 
   test('the strip never offers a notable article with no OSM place of its own as the sight to see', async ({ page }) => {
@@ -274,3 +354,32 @@ test.describe('a wide screen', () => {
     expect(overlap).toBe(false);
   });
 });
+
+test.describe('a reload and a Hungarian phone', () => {
+  test.use({ geolocation: DEAK, permissions: ['geolocation'] });
+  test('after a reload with a place open, the first Back press leaves the page', async ({ page }) => {
+    await page.goto('about:blank');
+    await openAt(page);
+    await page.locator('#list .row-main').first().click();
+    await expect(page.locator('#detail')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await expect.poll(() => page.url()).toBe('about:blank');
+  });
+});
+
+test.describe('search on a Hungarian phone', () => {
+  test.use({ geolocation: DEAK, permissions: ['geolocation'], locale: 'hu-HU' });
+  test('kilometres are written with a decimal comma', async ({ page }) => {
+    await openAt(page);
+    await page.locator('#btn-search').click();
+    await page.locator('#q').fill('Újpest');
+    const km = page.locator('#search-results .dist', { hasText: 'km' }).first();
+    await expect(km).toBeVisible();
+    await expect(km).toHaveText(/^\d+(,\d)?km$/);
+    expect(await page.locator('#search-results .dist', { hasText: /\d\.\dkm/ }).count()).toBe(0);
+  });
+});
+

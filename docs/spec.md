@@ -69,7 +69,9 @@ so does a tap on the map in pick-a-spot mode.
 ## The map
 
 The map shows every place of the list. The first 40 rows (all of them when they fit) are full markers that take taps;
-the rest are small dots that take none, so a tap on a crowded map never opens a place nobody aimed at. After a jump,
+the rest are small dots that take none, so a tap on a crowded map never opens a place nobody aimed at. A tap opens the
+marker whose centre is nearest to it, not the one drawn last, so in a dense street a tap on a marker opens that marker.
+A place that a filter or a walk takes out of the list closes, and stays closed when it comes back. After a jump,
 the first fix, or a change of order or filter, the map zooms to the full markers around the centre, out to the whole
 circle when they spread that far; it never re-zooms while you walk.
 
@@ -85,7 +87,10 @@ about 400 m around you, so "Most relevant", whose first places lie all over the 
 
 When the phone says its fix may be more than 100 m off, the map draws a dashed ring of that size and says "Your position
 is rough (about N m)", with "Look around here" to pick the spot by hand. When location is refused, "Try location again"
-asks once more; refused again, the page says to allow it in the browser's site settings. While search or About is open,
+asks once more; refused again, the page says to allow it in the browser's site settings. When fixes stop coming while
+the page follows the phone (a metro, a tunnel, location switched off), the map says "Your position has not updated since
+10:42. The list is around that spot." with "Try location again", and the next fix takes the note away. While search or
+About is open,
 the page behind it is inert, so the keyboard and a screen reader stay in the dialog.
 
 ## Near here now
@@ -130,8 +135,8 @@ With "Open now" switched on, the places whose hours are not known or unclear are
 the list says how many: they are not closed, the page just cannot tell. The switch itself brings them back.
 
 A closed place says when it opens next: later today ("Closed · opens 16:00"), tomorrow, or on a weekday up to a week
-ahead ("Closed · opens Mon 08:00"). When a day on the way may or may not be a holiday (24 December), it says only
-"Closed".
+ahead ("Closed · opens Mon 08:00"). When a public holiday or 24 December lies on the way and the hours say nothing
+about holidays, or a day may or may not be a holiday, it says only "Closed".
 
 The page reads OSM `opening_hours` with its own parser (`src/core/hours.ts`). The rule is **unknown over wrong**. The
 parser either understands a value completely or says "hours unclear" and shows the raw value. It never guesses.
@@ -145,10 +150,17 @@ It understands:
 - months and dates (`Oct-Apr`, `Dec 24`);
 - `PH`.
 
-A `;` rule replaces the earlier hours for the days it selects, and a `,` rule adds to them. As in the specification's own
-example, `Sa 16:00-03:00; Su 16:00-23:00` is closed early on Sunday morning, and with `,` in place of `;` it is open then.
+A `;` rule replaces the earlier hours for the days it selects, and a `,` rule adds to them. The specification reads
+`Sa 16:00-03:00; Su 16:00-23:00` as closed early on Sunday morning, because the Sunday rule cuts Saturday's hours past
+midnight. Most people who write it mean the bar is open until 03:00, so while cut hours would have run the page says
+"Hours unclear", not "Closed"; after 03:00 it answers again. With `,` in place of `;` it is open then.
+
 The page treats as unclear:
 
+- hours that do not mention `PH`, on a public holiday or on 24 December, and early the next morning while hours from the
+  holiday evening would decide it ("Public holiday: hours not sure"): banks, offices and most shops are shut then
+  whatever their weekday hours say. A plain `24/7`, and a rule that names that very date (`Dec 25 off`), still answer;
+- a span that ends when it starts (`19:00-19:00`), which is far more often a typo than a whole day;
 - school holidays (`SH`);
 - open ends (`18:00+`);
 - comments;

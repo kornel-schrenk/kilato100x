@@ -1,206 +1,206 @@
 # made by 100x verify mutate
 # command: node --test test/unit/hours.test.ts
-# defect: src/core/hours.ts:352 condition: start === 0 && until >= 1440 becomes true
+# defect: src/core/hours.ts:334 compare: === becomes !==
 # exit: 1
-# digest: aca57ba3deb2f3f7
-FAIL  hours-table. a planted defect made the check fail at src/core/hours.ts:352: condition: start === 0 && until >= 1440 becomes true (exit 1)
-  - '12:00'
-  
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
-      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
-      at Test.run (node:internal/test_runner/test:1432:25)
-      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
-      at Test.postRun (node:internal/test_runner/test:1572:19)
-      at Test.run (node:internal/test_runner/test:1497:12)
-      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
-    code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '12:00',
+# digest: 8815c1b3e3c0ffba
+FAIL  hours-table. a planted defect made the check fail at src/core/hours.ts:334: compare: === becomes !== (exit 1)
+    actual: 'open',
+    expected: 'unclear',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 47: "Mo-Su 10:00-18:00; Jan 1 off" at 2027-01-02 12:00 is open (0.849359ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  + actual - expected
+test at test/unit/hours.test.ts:142:3
+✖ hours 77: "Mo-Su 18:00-02:00" at 2026-12-27 20:00 is open (0.711195ms)
+  AssertionError [ERR_ASSERTION]: reason: public holiday
   
-  + undefined
-  - '18:00'
+  'unclear' !== 'open'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '18:00',
+    actual: 'unclear',
+    expected: 'open',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 50: "Mo-Su 10:00-18:00; Dec 24-26 off" at 2026-12-27 12:00 is open (1.115134ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  + actual - expected
+test at test/unit/hours.test.ts:142:3
+✖ hours 78: "Mo-Su 18:00-02:00" at 2026-12-28 01:00 is open (0.732399ms)
+  AssertionError [ERR_ASSERTION]: reason: public holiday
   
-  + undefined
-  - '18:00'
+  'unclear' !== 'open'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '18:00',
+    actual: 'unclear',
+    expected: 'open',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 51: "Nov-Jan 10:00-16:00" at 2027-01-31 12:00 is open (0.795878ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+test at test/unit/hours.test.ts:142:3
+✖ hours 80: "Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00" at 2026-12-13 05:00 is closed (0.875638ms)
+  AssertionError [ERR_ASSERTION]: reason: public holiday
   + actual - expected
   
-  + undefined
-  - '16:00'
+  + 'unclear'
+  - 'closed'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '16:00',
+    actual: 'unclear',
+    expected: 'closed',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 52: "Dec,Jan 10:00-12:00" at 2027-01-15 11:00 is open (0.815804ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+test at test/unit/hours.test.ts:142:3
+✖ hours 81: "Mo-Fr 08:00-18:00" at 2026-12-23 19:00 is closed (0.860231ms)
+  AssertionError [ERR_ASSERTION]: reason: public holiday
   + actual - expected
   
-  + undefined
-  - '12:00'
+  + 'unclear'
+  - 'closed'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '12:00',
+    actual: 'unclear',
+    expected: 'closed',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 54: "Oct-Apr: Mo-Fr 10:00-12:00" at 2026-12-08 11:00 is open (0.817656ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  + actual - expected
+test at test/unit/hours.test.ts:142:3
+✖ hours 83: "24/7; Su off" at 2026-12-25 12:00 is unclear (1.657702ms)
+  AssertionError [ERR_ASSERTION]: reason: -
   
-  + undefined
-  - '12:00'
+  'open' !== 'unclear'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '12:00',
+    actual: 'open',
+    expected: 'unclear',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 62: "Mo-Su 10:00-18:00; PH off" at 2026-12-27 12:00 is open (1.507555ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  + actual - expected
+test at test/unit/hours.test.ts:142:3
+✖ hours 84: "08:00-18:00" at 2026-12-25 12:00 is unclear (0.709621ms)
+  AssertionError [ERR_ASSERTION]: reason: -
   
-  + undefined
-  - '18:00'
+  'open' !== 'unclear'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '18:00',
+    actual: 'open',
+    expected: 'unclear',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 63: "Mo-Su 10:00-18:00; PH off" at 2027-03-24 12:00 is open (0.783156ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  + actual - expected
+test at test/unit/hours.test.ts:142:3
+✖ hours 85: "Mo-Su 08:00-18:00; Dec 23-26 10:00-12:00" at 2026-12-25 11:00 is unclear (0.797954ms)
+  AssertionError [ERR_ASSERTION]: reason: -
   
-  + undefined
-  - '18:00'
+  'open' !== 'unclear'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '18:00',
+    actual: 'open',
+    expected: 'unclear',
     operator: 'strictEqual',
     diff: 'simple'
   }
 
-test at test/unit/hours.test.ts:121:3
-✖ hours 72: "Mo-Su 10:00-02:00" at 2026-12-08 23:00 is open (0.887711ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  + actual - expected
+test at test/unit/hours.test.ts:142:3
+✖ hours 88: "Mo-Su 18:00-02:00" at 2026-12-08 00:00 is open (0.749991ms)
+  AssertionError [ERR_ASSERTION]: reason: public holiday
   
-  + undefined
-  - '02:00'
+  'unclear' !== 'open'
   
-      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:124:30)
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
       at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
       at Test.run (node:internal/test_runner/test:1432:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
       at Test.postRun (node:internal/test_runner/test:1572:19)
       at Test.run (node:internal/test_runner/test:1497:12)
       at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
-    generatedMessage: true,
+    generatedMessage: false,
     code: 'ERR_ASSERTION',
-    actual: undefined,
-    expected: '02:00',
+    actual: 'unclear',
+    expected: 'open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/hours.test.ts:142:3
+✖ hours 89: "Mo-Fr 15:00-04:00; Sa 12:00-04:00; Su 09:00-04:00" at 2026-12-13 04:00 is closed (0.881378ms)
+  AssertionError [ERR_ASSERTION]: reason: public holiday
+  + actual - expected
+  
+  + 'unclear'
+  - 'closed'
+  
+      at TestContext.<anonymous> (file://<project>/test/unit/hours.test.ts:144:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unclear',
+    expected: 'closed',
     operator: 'strictEqual',
     diff: 'simple'
   }

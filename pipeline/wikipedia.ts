@@ -1,7 +1,8 @@
 // Geotagged Wikipedia articles in Budapest, from the Hungarian and English Wikipedia, with their links to other languages.
 //
 // Polite by design: one request at a time, `maxlag`, a User-Agent that names the tool, a 30 s timeout per request,
-// up to six tries with long waits when Wikipedia says it is busy, and a 20-minute limit for the whole step.
+// up to six tries with long waits when Wikipedia says it is busy, and a 30-minute limit for the whole step (raised
+// from 20 when the Wikidata class questions were added).
 // Every answer is cached on disk by URL, so a rebuild in the same week reuses it, and tests replay recorded answers.
 
 import { createHash } from 'node:crypto';

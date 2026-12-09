@@ -1,16 +1,21 @@
 $ node --test test/unit/hours.test.ts
 mutate hours-table
-files src/core/hours.ts (lines 352 to 378)
-planted 40 of 43 possible edits (sampled, seed 4, at most 40).
-killed    37. The check failed on a planted defect.
-survived  3. The check passed with the defect in place.
+files src/core/hours.ts (lines 333 to 392)
+planted 50 of 84 possible edits (sampled, seed 5, at most 50).
+killed    42. The check failed on a planted defect.
+survived  8. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     37 of 40 caught of the defects that ran, 92.5%.
+score     42 of 50 caught of the defects that ran, 84%.
 
 survivors. Each is a defect the check did not notice.
-  src/core/hours.ts:355  compare: > becomes >=
-  src/core/hours.ts:355  arithmetic: - becomes +
-  src/core/hours.ts:369  boolean: false becomes true
+  src/core/hours.ts:352  boolean: false becomes true
+  src/core/hours.ts:352  boolean: false becomes true
+  src/core/hours.ts:353  boolean: false becomes true
+  src/core/hours.ts:353  boolean: false becomes true
+  src/core/hours.ts:358  word: 'unsure' becomes 'unclear'
+  src/core/hours.ts:381  compare: > becomes >=
+  src/core/hours.ts:381  number: 1440 becomes 1441
+  src/core/hours.ts:385  compare: > becomes >=
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -20,43 +25,53 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    src/core/hours.ts:352  condition: start === 0 && until >= 1440 becomes true. exit 1
-  killed    src/core/hours.ts:352  condition: start === 0 && until >= 1440 becomes false. exit 1
-  killed    src/core/hours.ts:352  operand: delete start === 0 &&. exit 1
-  killed    src/core/hours.ts:352  operand: delete && until >= 1440. exit 1
-  killed    src/core/hours.ts:352  compare: === becomes !==. exit 1
-  killed    src/core/hours.ts:352  number: 0 becomes 1. exit 1
-  killed    src/core/hours.ts:352  logic: && becomes ||. exit 1
-  killed    src/core/hours.ts:352  compare: >= becomes >. exit 1
-  killed    src/core/hours.ts:352  number: 1440 becomes 1441. exit 1
-  killed    src/core/hours.ts:352  word: 'open' becomes 'unsure'. exit 1
-  killed    src/core/hours.ts:352  boolean: true becomes false. exit 1
-  killed    src/core/hours.ts:353  word: 'open' becomes 'closed'. exit 1
-  survived  src/core/hours.ts:355  compare: > becomes >=
-  survived  src/core/hours.ts:355  arithmetic: - becomes +
-  killed    src/core/hours.ts:355  number: 0 becomes 1. exit 1
-  killed    src/core/hours.ts:356  condition: next becomes true. exit 1
-  killed    src/core/hours.ts:356  condition: next becomes false. exit 1
-  killed    src/core/hours.ts:356  word: 'closed' becomes 'open'. exit 1
-  killed    src/core/hours.ts:356  word: 'closed' becomes 'unsure'. exit 1
-  killed    src/core/hours.ts:358  word: 'closed' becomes 'open'. exit 1
-  killed    src/core/hours.ts:358  word: 'closed' becomes 'unsure'. exit 1
-  killed    src/core/hours.ts:358  word: 'closed' becomes 'open'. exit 1
-  killed    src/core/hours.ts:358  word: 'closed' becomes 'unsure'. exit 1
-  killed    src/core/hours.ts:367  number: 1 becomes 0. exit 1
-  killed    src/core/hours.ts:367  compare: <= becomes <. exit 1
-  killed    src/core/hours.ts:367  number: 7 becomes 8. exit 1
-  survived  src/core/hours.ts:369  boolean: false becomes true
-  killed    src/core/hours.ts:370  compare: === becomes !==. exit 1
-  killed    src/core/hours.ts:370  word: 'unsure' becomes 'open'. exit 1
-  killed    src/core/hours.ts:370  word: 'unsure' becomes 'closed'. exit 1
-  killed    src/core/hours.ts:370  boolean: false becomes true. exit 1
-  killed    src/core/hours.ts:370  boolean: true becomes false. exit 1
-  killed    src/core/hours.ts:374  condition: firsts.some((f) => f !== firsts[0]) becomes true. exit 1
-  killed    src/core/hours.ts:374  condition: firsts.some((f) => f !== firsts[0]) becomes false. exit 1
-  killed    src/core/hours.ts:374  compare: !== becomes ===. exit 1
-  killed    src/core/hours.ts:374  number: 0 becomes 1. exit 1
-  killed    src/core/hours.ts:375  condition: firsts[0] != null becomes true. exit 1
-  killed    src/core/hours.ts:375  number: 0 becomes 1. exit 1
-  killed    src/core/hours.ts:375  compare: != becomes ==. exit 1
-  killed    src/core/hours.ts:375  number: 0 becomes 1. exit 1
+  killed    src/core/hours.ts:334  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:334  boolean: false becomes true. exit 1
+  killed    src/core/hours.ts:335  condition: rules.some((r) => r.is247) && rules.every((r) => !r.weekdays) becomes true. exit 1
+  killed    src/core/hours.ts:335  operand: delete && rules.every((r) => !r.weekdays). exit 1
+  killed    src/core/hours.ts:335  logic: && becomes ||. exit 1
+  killed    src/core/hours.ts:335  boolean: false becomes true. exit 1
+  killed    src/core/hours.ts:336  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:336  compare: <= becomes <. exit 1
+  killed    src/core/hours.ts:336  number: 2 becomes 3. exit 1
+  killed    src/core/hours.ts:349  condition: !parsed.usesPH becomes false. exit 1
+  killed    src/core/hours.ts:350  condition: holidayBlind(parsed.rules, local) becomes true. exit 1
+  killed    src/core/hours.ts:350  condition: holidayBlind(parsed.rules, local) becomes false. exit 1
+  killed    src/core/hours.ts:350  word: 'unclear' becomes 'unsure'. exit 1
+  killed    src/core/hours.ts:351  condition: holidayBlind(parsed.rules, prev) becomes true. exit 1
+  survived  src/core/hours.ts:352  boolean: false becomes true
+  survived  src/core/hours.ts:352  boolean: false becomes true
+  survived  src/core/hours.ts:353  boolean: false becomes true
+  survived  src/core/hours.ts:353  boolean: false becomes true
+  killed    src/core/hours.ts:354  condition: a.state !== b.state || a.until !== b.until becomes true. exit 1
+  killed    src/core/hours.ts:354  condition: a.state !== b.state || a.until !== b.until becomes false. exit 1
+  killed    src/core/hours.ts:354  operand: delete || a.until !== b.until. exit 1
+  killed    src/core/hours.ts:354  compare: !== becomes ===. exit 1
+  killed    src/core/hours.ts:354  logic: || becomes &&. exit 1
+  killed    src/core/hours.ts:354  compare: !== becomes ===. exit 1
+  killed    src/core/hours.ts:354  word: 'unclear' becomes 'unsure'. exit 1
+  survived  src/core/hours.ts:358  word: 'unsure' becomes 'unclear'
+  killed    src/core/hours.ts:358  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:358  word: 'unsure' becomes 'unclear'. exit 1
+  killed    src/core/hours.ts:358  boolean: false becomes true. exit 1
+  killed    src/core/hours.ts:363  number: 0 becomes 1. exit 1
+  killed    src/core/hours.ts:364  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:364  logic: && becomes ||. exit 1
+  killed    src/core/hours.ts:364  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:364  compare: === becomes !==. exit 1
+  killed    src/core/hours.ts:364  logic: && becomes ||. exit 1
+  killed    src/core/hours.ts:365  condition: answers.every((a) => a.state === first.state) becomes false. exit 1
+  killed    src/core/hours.ts:365  compare: === becomes !==. exit 1
+  survived  src/core/hours.ts:381  compare: > becomes >=
+  survived  src/core/hours.ts:381  number: 1440 becomes 1441
+  killed    src/core/hours.ts:382  number: 0 becomes 1. exit 1
+  killed    src/core/hours.ts:382  arithmetic: - becomes +. exit 1
+  survived  src/core/hours.ts:385  compare: > becomes >=
+  killed    src/core/hours.ts:385  logic: && becomes ||. exit 1
+  killed    src/core/hours.ts:385  compare: < becomes <=. exit 1
+  killed    src/core/hours.ts:385  arithmetic: - becomes +. exit 1
+  killed    src/core/hours.ts:385  number: 1440 becomes 1441. exit 1
+  killed    src/core/hours.ts:387  compare: <= becomes <. exit 1
+  killed    src/core/hours.ts:387  logic: && becomes ||. exit 1
+  killed    src/core/hours.ts:388  condition: open becomes true. exit 1
+  killed    src/core/hours.ts:388  condition: open becomes false. exit 1
