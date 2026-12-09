@@ -25,7 +25,7 @@ export type Feature = {
   onTool?: (button: HTMLElement, ctx: FeatureCtx) => void;
   /** Extra HTML at the end of a place's detail sheet. */
   detail?: (place: Place, ctx: FeatureCtx) => string;
-  /** A notice above the list while the feature's filter is on, such as what it leaves out. Buttons in it get onTool too. */
+  /** A line above the list while the feature's filter is on, such as what it leaves out. Buttons in it get onTool too. */
   note?: (ctx: FeatureCtx) => string;
   /** Switch the feature's filter off, so a place asked for by name shows whatever was filtered before. */
   reset?: () => void;

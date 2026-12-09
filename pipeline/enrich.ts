@@ -5,7 +5,7 @@
 import { inPolygons, type Polygon } from '../src/core/geo.ts';
 import { buildEntities, merge, unresolvedRefs } from './merge.ts';
 import type { OsmPlace } from './osm.ts';
-import { geosearchBox, pageInfo, sitelinks, titleInfo, type Fetcher } from './wikipedia.ts';
+import { classes, geosearchBox, pageInfo, sitelinks, titleInfo, type Fetcher } from './wikipedia.ts';
 
 export async function enrich(fetchJson: Fetcher & { stats?: { hits: number; fetched: number } }, osmPlaces: OsmPlace[], boundary: Polygon[], log: (s: string) => void = () => {}) {
   const started = Date.now();
@@ -33,7 +33,12 @@ export async function enrich(fetchJson: Fetcher & { stats?: { hits: number; fetc
   const st = fetchJson.stats;
   log(`Wikipedia: ${entities.length} articles, ${refs.qids.length} Wikidata ids and ${[...refs.titles.values()].flat().length} titles looked up from OSM tags` +
     (st ? `, ${st.fetched} requests, ${st.hits} from cache` : '') + `, ${((Date.now() - started) / 1000).toFixed(0)} s`);
-  const { places, stats } = merge(osmPlaces, entities, { sitelinks: lookedUp, titles }, skipped);
-  log(`joined: ${stats.byQid} by Wikidata id, ${stats.byTag} by wikipedia tag, ${stats.byName} by name, ${stats.viaLookup} via lookup, ${stats.standalone} articles with no OSM place, ${stats.notPlaces} left out as not places to look at`);
+  const lookups = { sitelinks: lookedUp, titles };
+  // The articles no OSM place takes would become places of their own: ask Wikidata what each is about, then join again
+  // with that, so a murder, a disaster, an embassy or a closed factory is not a sight.
+  const first = merge(osmPlaces, entities, lookups, skipped);
+  const what = await classes(fetchJson, first.standalone.map((e) => e.qid).filter((q): q is string => !!q));
+  const { places, stats } = merge(osmPlaces, entities, lookups, skipped, what);
+  log(`joined: ${stats.byQid} by Wikidata id, ${stats.byTag} by wikipedia tag, ${stats.byName} by name, ${stats.viaLookup} via lookup, ${stats.standalone} articles with no OSM place, ${stats.notPlaces} left out by title or area and ${stats.notSights} by what Wikidata says they are`);
   return { places, stats, articles: { hu: hu.length, en: en.length, entities: entities.length } };
 }

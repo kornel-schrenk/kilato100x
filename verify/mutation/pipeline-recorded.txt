@@ -1,26 +1,18 @@
 $ node --test test/unit/pipeline.test.ts
 mutate pipeline-recorded
-files pipeline/enrich.ts, pipeline/merge.ts, pipeline/osm.ts, pipeline/wikipedia.ts, pipeline/write.ts, src/core/data.ts
-planted 200 of 869 possible edits (sampled, seed 1, at most 200).
-killed    187 (1 by a timeout). The check failed on a planted defect.
-survived  13. The check passed with the defect in place.
+files pipeline/merge.ts (lines 123 to 148)
+planted 40 of 49 possible edits (sampled, seed 4, at most 40).
+killed    35. The check failed on a planted defect.
+survived  5. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     187 of 200 caught of the defects that ran, 93.5%. Without the 1 that only ran out of time: 186 of 200, 93%.
+score     35 of 40 caught of the defects that ran, 87.5%.
 
 survivors. Each is a defect the check did not notice.
-  pipeline/merge.ts:105  operand: delete p.wikidata &&
-  pipeline/wikipedia.ts:56  condition: ra > 0 becomes true
-  pipeline/wikipedia.ts:56  condition: ra > 0 becomes false
-  pipeline/wikipedia.ts:71  operand: delete || attempt === backoff.length
-  pipeline/wikipedia.ts:72  number: 0 becomes 1
-  pipeline/wikipedia.ts:102  number: 0 becomes 1
-  pipeline/wikipedia.ts:138  compare: < becomes <=
-  pipeline/wikipedia.ts:168  word: 'test2' becomes 'sha1'
-  pipeline/wikipedia.ts:184  compare: < becomes <=
-  pipeline/wikipedia.ts:194  compare: < becomes <=
-  pipeline/write.ts:40  number: 0 becomes 1
-  pipeline/write.ts:51  number: 0 becomes 1
-  pipeline/write.ts:51  number: 0 becomes 1
+  pipeline/merge.ts:123  word: 'sight' becomes 'unknown'
+  pipeline/merge.ts:123  word: 'not' becomes 'sight'
+  pipeline/merge.ts:123  word: 'not' becomes 'unknown'
+  pipeline/merge.ts:123  word: 'unknown' becomes 'sight'
+  pipeline/merge.ts:123  word: 'unknown' becomes 'not'
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -30,203 +22,43 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    pipeline/enrich.ts:17  compare: < becomes <=. exit 1
-  killed    pipeline/enrich.ts:22  word: 'en' becomes 'hu'. exit 1
-  killed    pipeline/enrich.ts:26  compare: < becomes <=. exit 1
-  killed    pipeline/enrich.ts:28  condition: !/^[a-z-]{2,12}$/.test(lang) becomes true. exit 1
-  killed    pipeline/merge.ts:14  compare: < becomes <=. exit 1
-  killed    pipeline/merge.ts:43  condition: titles.hu becomes false. exit 1
-  killed    pipeline/merge.ts:46  operand: delete && l !== 'en'. exit 1
-  killed    pipeline/merge.ts:46  word: 'hu' becomes 'en'. exit 1
-  killed    pipeline/merge.ts:46  word: 'hu' becomes 'sights'. exit 1
-  killed    pipeline/merge.ts:46  word: 'hu' becomes 'stay'. exit 1
-  killed    pipeline/merge.ts:46  word: 'en' becomes 'hu'. exit 1
-  killed    pipeline/merge.ts:46  word: 'en' becomes 'culture'. exit 1
-  killed    pipeline/merge.ts:55  compare: < becomes <=. exit 1
-  killed    pipeline/merge.ts:59  compare: > becomes >=. exit 1
-  killed    pipeline/merge.ts:61  compare: < becomes <=. exit 1
-  killed    pipeline/merge.ts:61  compare: > becomes >=. exit 1
-  killed    pipeline/merge.ts:63  compare: < becomes <=. exit 1
-  killed    pipeline/merge.ts:66  condition: !qids.has(p.wikidata) becomes true. exit 1
-  killed    pipeline/merge.ts:66  condition: !qids.has(p.wikidata) becomes false. exit 1
-  killed    pipeline/merge.ts:68  operand: delete wt &&. exit 1
-  killed    pipeline/merge.ts:77  number: 0 becomes 1. exit 1
-  killed    pipeline/merge.ts:77  number: 0 becomes 1. exit 1
-  killed    pipeline/merge.ts:77  number: 0 becomes 1. exit 1
-  killed    pipeline/merge.ts:85  compare: < becomes <=. exit 1
-  killed    pipeline/merge.ts:89  condition: !grid.has(k) becomes true. exit 1
-  killed    pipeline/merge.ts:94  number: 200 becomes 201. exit 1
-  killed    pipeline/merge.ts:94  arithmetic: * becomes /. exit 1
-  killed    pipeline/merge.ts:102  compare: < becomes <=. exit 1
-  survived  pipeline/merge.ts:105  operand: delete p.wikidata &&
-  killed    pipeline/merge.ts:107  condition: p.name && (p.cat === 'sights' || p.cat === 'culture' || p.cat === 'stay') becomes true. exit 1
-  killed    pipeline/merge.ts:107  operand: delete && (p.cat === 'sights' || p.cat === 'culture' || p.cat === 'stay'). exit 1
-  killed    pipeline/merge.ts:107  word: 'sights' becomes 'notable'. exit 1
-  killed    pipeline/merge.ts:107  logic: || becomes &&. exit 1
-  killed    pipeline/merge.ts:107  logic: || becomes &&. exit 1
-  killed    pipeline/merge.ts:110  compare: === becomes !==. exit 1
-  killed    pipeline/merge.ts:110  compare: === becomes !==. exit 1
-  killed    pipeline/merge.ts:113  boolean: true becomes false. exit 1
-  killed    pipeline/merge.ts:123  word: 'sights' becomes 'culture'. exit 1
-  killed    pipeline/merge.ts:123  word: 'sights' becomes 'stay'. exit 1
-  killed    pipeline/merge.ts:123  word: 'notable' becomes 'en'. exit 1
-  killed    pipeline/merge.ts:123  word: 'notable' becomes 'culture'. exit 1
-  killed    pipeline/merge.ts:123  word: 'notable' becomes 'stay'. exit 1
-  killed    pipeline/merge.ts:124  logic: && becomes ||. exit 1
-  killed    pipeline/merge.ts:136  number: 0 becomes 1. exit 1
-  killed    pipeline/merge.ts:137  number: 36 becomes 37. exit 1
-  killed    pipeline/osm.ts:14  number: 1 becomes 0. exit 1
-  killed    pipeline/osm.ts:19  condition: !c becomes true. exit 1
-  killed    pipeline/osm.ts:26  condition: hu && hu !== name becomes true. exit 1
-  killed    pipeline/osm.ts:29  condition: street becomes false. exit 1
-  killed    pipeline/osm.ts:32  condition: wp becomes true. exit 1
-  killed    pipeline/osm.ts:41  condition: p becomes false. exit 1
-  killed    pipeline/wikipedia.ts:12  compare: > becomes >=. exit 1
-  killed    pipeline/wikipedia.ts:14  logic: || becomes &&. exit 1
-  killed    pipeline/wikipedia.ts:35  number: 0 becomes 1. exit 1
-  killed    pipeline/wikipedia.ts:39  condition: Date.now() > giveUpAt becomes false. exit 1
-  killed    pipeline/wikipedia.ts:41  word: 'sha1' becomes 'maxlag'. exit 1
-  killed    pipeline/wikipedia.ts:41  word: 'hex' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:41  word: 'hex' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:44  word: 'utf8' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:44  word: 'utf8' becomes 'retry-after'. exit 1
-  killed    pipeline/wikipedia.ts:46  condition: opts.offline becomes true. exit 1
-  killed    pipeline/wikipedia.ts:46  throw: delete throw new Error(`not in the recorded answers: ${url}`);. exit 1
-  killed    pipeline/wikipedia.ts:52  word: 'Api-User-Agent' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:52  word: 'Api-User-Agent' becomes 'maxlag'. exit 1
-  killed    pipeline/wikipedia.ts:53  operand: delete res.status === 429 ||. exit 1
-  killed    pipeline/wikipedia.ts:53  operand: delete || res.status >= 500. exit 1
-  killed    pipeline/wikipedia.ts:53  compare: === becomes !==. exit 1
-  survived  pipeline/wikipedia.ts:56  condition: ra > 0 becomes true
-  survived  pipeline/wikipedia.ts:56  condition: ra > 0 becomes false
-  killed    pipeline/wikipedia.ts:59  condition: !res.ok becomes false. exit 1
-  killed    pipeline/wikipedia.ts:59  throw: throw new Error(`HTTP ${res.status} for ${url}`); becomes return url;. exit 1
-  killed    pipeline/wikipedia.ts:62  operand: delete code === 'maxlag' ||. exit 1
-  killed    pipeline/wikipedia.ts:62  operand: delete || code === 'ratelimited'. exit 1
-  killed    pipeline/wikipedia.ts:62  compare: === becomes !==. exit 1
-  killed    pipeline/wikipedia.ts:62  word: 'maxlag' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:62  word: 'maxlag' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:62  word: 'cirrussearch-too-busy-error' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:62  word: 'cirrussearch-too-busy-error' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:62  logic: || becomes &&. exit 1
-  killed    pipeline/wikipedia.ts:62  word: 'ratelimited' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:62  word: 'ratelimited' becomes 'retry-after'. exit 1
-  killed    pipeline/wikipedia.ts:63  throw: delete throw new Error(`API error ${code}: ${json.error.info}`);. exit 1
-  killed    pipeline/wikipedia.ts:70  word: 'TimeoutError' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:70  word: 'TimeoutError' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:70  word: 'TimeoutError' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:70  word: 'TypeError' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:71  condition: !retryable || attempt === backoff.length becomes true. exit 1
-  survived  pipeline/wikipedia.ts:71  operand: delete || attempt === backoff.length
-  survived  pipeline/wikipedia.ts:72  number: 0 becomes 1
-  killed    pipeline/wikipedia.ts:84  compare: > becomes >=. exit 1
-  killed    pipeline/wikipedia.ts:85  word: 'json' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:85  word: 'json' becomes 'retry-after'. exit 1
-  killed    pipeline/wikipedia.ts:85  word: '2' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:85  word: '5' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'country' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'state' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'adm1st' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'adm1st' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'adm2nd' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'adm2nd' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'adm3rd' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'river' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'river' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'waterbody' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'waterbody' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'forest' becomes 'retry-after'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'glacier' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'glacier' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:90  word: 'glacier' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:95  compare: > becomes >=. exit 1
-  killed    pipeline/wikipedia.ts:98  number: 0.1 becomes 1.1. exit 1
-  survived  pipeline/wikipedia.ts:102  number: 0 becomes 1
-  killed    pipeline/wikipedia.ts:106  word: 'query' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:106  word: 'geosearch' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:107  word: 'primary' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:107  word: '0' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:112  condition: rows.length >= 500 becomes true. timed out after 10 s
-  killed    pipeline/wikipedia.ts:113  arithmetic: / becomes *. exit 1
-  killed    pipeline/wikipedia.ts:121  logic: && becomes ||. exit 1
-  killed    pipeline/wikipedia.ts:122  operand: delete && r.dim > MAX_DIM_M. exit 1
-  killed    pipeline/wikipedia.ts:133  compare: < becomes <=. exit 1
-  killed    pipeline/wikipedia.ts:135  number: 0 becomes 1. exit 1
-  killed    pipeline/wikipedia.ts:136  number: 50 becomes 51. exit 1
-  killed    pipeline/wikipedia.ts:137  compare: < becomes <=. exit 1
-  killed    pipeline/wikipedia.ts:137  compare: > becomes >=. exit 1
-  survived  pipeline/wikipedia.ts:138  compare: < becomes <=
-  killed    pipeline/wikipedia.ts:139  word: 'query' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:139  word: 'max' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:142  compare: > becomes >=. exit 1
-  killed    pipeline/wikipedia.ts:146  condition: p.pageprops?.wikibase_item becomes true. exit 1
-  killed    pipeline/wikipedia.ts:158  compare: < becomes <=. exit 1
-  killed    pipeline/wikipedia.ts:159  compare: < becomes <=. exit 1
-  killed    pipeline/wikipedia.ts:160  compare: < becomes <=. exit 1
-  killed    pipeline/wikipedia.ts:161  number: 50 becomes 51. exit 1
-  killed    pipeline/wikipedia.ts:162  word: 'wbgetentities' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:162  word: 'json' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:162  word: 'json' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:162  word: 'json' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:162  word: 'json' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:162  word: '2' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:162  word: 'sitelinks' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:163  compare: < becomes <=. exit 1
-  killed    pipeline/wikipedia.ts:168  condition: m && !['commons', 'species', 'meta', 'sources', 'wikidata', 'mediawiki', 'outreach',... becomes true. exit 1
-  killed    pipeline/wikipedia.ts:168  operand: delete m &&. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'commons' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'species' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'meta' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'meta' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'sources' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'mediawiki' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'outreach' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'outreach' becomes 'retry-after'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'incubator' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'wikimania' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'wikimania' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:168  word: 'wikimania' becomes 'retry-after'. exit 1
-  survived  pipeline/wikipedia.ts:168  word: 'test2' becomes 'sha1'
-  killed    pipeline/wikipedia.ts:168  number: 1 becomes 0. exit 1
-  killed    pipeline/wikipedia.ts:168  word: '-' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:179  number: 50 becomes 51. exit 1
-  killed    pipeline/wikipedia.ts:180  arithmetic: + becomes -. exit 1
-  killed    pipeline/wikipedia.ts:180  number: 50 becomes 51. exit 1
-  survived  pipeline/wikipedia.ts:184  compare: < becomes <=
-  killed    pipeline/wikipedia.ts:185  word: 'query' becomes 'hex'. exit 1
-  killed    pipeline/wikipedia.ts:185  word: '1' becomes 'sha1'. exit 1
-  killed    pipeline/wikipedia.ts:185  word: '1' becomes 'utf8'. exit 1
-  killed    pipeline/wikipedia.ts:185  word: '1' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:185  word: '1' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:185  word: 'wikibase_item' becomes 'User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:185  word: 'wikibase_item' becomes 'Api-User-Agent'. exit 1
-  killed    pipeline/wikipedia.ts:192  condition: p.missing becomes true. exit 1
-  survived  pipeline/wikipedia.ts:194  compare: < becomes <=
-  killed    pipeline/wikipedia.ts:196  condition: p.pageprops?.wikibase_item becomes true. exit 1
-  killed    pipeline/write.ts:13  condition: ring.length <= 4 becomes false. exit 1
-  killed    pipeline/write.ts:15  number: 1 becomes 0. exit 1
-  killed    pipeline/write.ts:16  number: 0 becomes 1. exit 1
-  killed    pipeline/write.ts:19  number: 0 becomes 1. exit 1
-  killed    pipeline/write.ts:24  arithmetic: * becomes /. exit 1
-  killed    pipeline/write.ts:24  arithmetic: / becomes *. exit 1
-  killed    pipeline/write.ts:25  number: 1 becomes 0. exit 1
-  killed    pipeline/write.ts:27  condition: d > maxD becomes false. exit 1
-  killed    pipeline/write.ts:29  condition: idx >= 0 && maxD > tol becomes false. exit 1
-  killed    pipeline/write.ts:39  boolean: true becomes false. exit 1
-  survived  pipeline/write.ts:40  number: 0 becomes 1
-  killed    pipeline/write.ts:50  number: 0 becomes 1. exit 1
-  survived  pipeline/write.ts:51  number: 0 becomes 1
-  survived  pipeline/write.ts:51  number: 0 becomes 1
-  killed    pipeline/write.ts:77  arithmetic: * becomes /. exit 1
-  killed    pipeline/write.ts:77  arithmetic: * becomes /. exit 1
-  killed    src/core/data.ts:33  compare: > becomes >=. exit 1
-  killed    src/core/data.ts:43  condition: p.name becomes false. exit 1
-  killed    src/core/data.ts:46  condition: p.hours becomes true. exit 1
-  killed    src/core/data.ts:48  condition: p.wiki becomes false. exit 1
-  killed    src/core/data.ts:51  condition: p.wiki.en becomes false. exit 1
-  killed    src/core/data.ts:52  condition: p.wiki.other becomes true. exit 1
-  killed    src/core/data.ts:60  condition: r.ne becomes true. exit 1
-  killed    src/core/data.ts:61  condition: r.nh becomes false. exit 1
-  killed    src/core/data.ts:62  condition: r.h becomes false. exit 1
-  killed    src/core/data.ts:63  condition: r.a becomes true. exit 1
-  killed    src/core/data.ts:64  condition: r.w becomes true. exit 1
+  killed    pipeline/merge.ts:123  compare: < becomes <=. exit 1
+  killed    pipeline/merge.ts:123  compare: > becomes >=. exit 1
+  killed    pipeline/merge.ts:123  number: 4 becomes 5. exit 1
+  survived  pipeline/merge.ts:123  word: 'sight' becomes 'unknown'
+  survived  pipeline/merge.ts:123  word: 'not' becomes 'sight'
+  survived  pipeline/merge.ts:123  word: 'not' becomes 'unknown'
+  survived  pipeline/merge.ts:123  word: 'unknown' becomes 'sight'
+  survived  pipeline/merge.ts:123  word: 'unknown' becomes 'not'
+  killed    pipeline/merge.ts:124  compare: < becomes <=. exit 1
+  killed    pipeline/merge.ts:126  number: 0 becomes 1. exit 1
+  killed    pipeline/merge.ts:126  compare: <= becomes <. exit 1
+  killed    pipeline/merge.ts:126  logic: && becomes ||. exit 1
+  killed    pipeline/merge.ts:129  condition: at.has(c) becomes true. exit 1
+  killed    pipeline/merge.ts:135  compare: < becomes <=. exit 1
+  killed    pipeline/merge.ts:135  compare: > becomes >=. exit 1
+  killed    pipeline/merge.ts:137  condition: set.has(c) && (best === undefined || d < at.get(best)!) becomes true. exit 1
+  killed    pipeline/merge.ts:137  condition: set.has(c) && (best === undefined || d < at.get(best)!) becomes false. exit 1
+  killed    pipeline/merge.ts:137  operand: delete set.has(c) &&. exit 1
+  killed    pipeline/merge.ts:137  operand: delete && (best === undefined || d < at.get(best)!). exit 1
+  killed    pipeline/merge.ts:137  compare: === becomes !==. exit 1
+  killed    pipeline/merge.ts:137  logic: || becomes &&. exit 1
+  killed    pipeline/merge.ts:141  condition: itself becomes true. exit 1
+  killed    pipeline/merge.ts:141  condition: itself becomes false. exit 1
+  killed    pipeline/merge.ts:141  word: 'sight' becomes 'not'. exit 1
+  killed    pipeline/merge.ts:141  word: 'sight' becomes 'unknown'. exit 1
+  killed    pipeline/merge.ts:143  compare: === becomes !==. exit 1
+  killed    pipeline/merge.ts:144  condition: strong && d(strong) <= d(sight) becomes true. exit 1
+  killed    pipeline/merge.ts:144  condition: strong && d(strong) <= d(sight) becomes false. exit 1
+  killed    pipeline/merge.ts:144  operand: delete strong &&. exit 1
+  killed    pipeline/merge.ts:144  operand: delete && d(strong) <= d(sight). exit 1
+  killed    pipeline/merge.ts:144  logic: && becomes ||. exit 1
+  killed    pipeline/merge.ts:144  compare: <= becomes <. exit 1
+  killed    pipeline/merge.ts:144  word: 'not' becomes 'sight'. exit 1
+  killed    pipeline/merge.ts:144  word: 'not' becomes 'unknown'. exit 1
+  killed    pipeline/merge.ts:145  condition: sight becomes true. exit 1
+  killed    pipeline/merge.ts:145  word: 'sight' becomes 'not'. exit 1
+  killed    pipeline/merge.ts:145  word: 'sight' becomes 'unknown'. exit 1
+  killed    pipeline/merge.ts:146  condition: weak becomes true. exit 1
+  killed    pipeline/merge.ts:146  condition: weak becomes false. exit 1
+  killed    pipeline/merge.ts:147  word: 'unknown' becomes 'sight'. exit 1

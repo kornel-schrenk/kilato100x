@@ -13,7 +13,7 @@ const at = (iso: string): Local => {
 };
 
 // 2026-12-08 is a Tuesday. 2026-12-12 a Saturday. 2026-12-13 a Sunday. 2026-12-25 (Friday) and 2027-03-15 (Monday) are holidays.
-type Case = [value: string, when: string, state: 'open' | 'closed' | 'unclear', extra?: { until?: string; opensAt?: string; allDay?: boolean }];
+type Case = [value: string, when: string, state: 'open' | 'closed' | 'unclear', extra?: { until?: string; opensAt?: string | null; opensIn?: number; allDay?: boolean }];
 const CASES: Case[] = [
   // 1-4: a weekday range, at the edges
   ['Mo-Fr 08:00-18:00', '2026-12-08 17:59', 'open', { until: '18:00' }],
@@ -103,6 +103,16 @@ const CASES: Case[] = [
   ['Mo-Su 10:00-18:00; PH off', '2026-12-27 12:00', 'open', { until: '18:00' }],
   ['Mo-Su 10:00-18:00; PH off', '2027-03-24 12:00', 'open', { until: '18:00' }],
   ['Mo-Su 10:00-18:00; PH off', '2027-08-20 12:00', 'closed'],
+  // 62-67: closed for the rest of the day, the next opening up to a week ahead, and no guess when a holiday is unsure
+  ['Mo-Fr 08:00-18:00', '2026-12-08 18:00', 'closed', { opensAt: '08:00', opensIn: 1 }],
+  ['Mo-Fr 08:00-18:00', '2026-12-12 12:00', 'closed', { opensAt: '08:00', opensIn: 2 }],
+  ['Mo-Su 10:00-18:00; PH off', '2026-12-24 19:00', 'closed', { opensAt: '10:00', opensIn: 3 }],
+  ['Mo-Su 10:00-18:00; PH off', '2026-12-23 19:00', 'closed', { opensAt: null }],
+  ['24/7 closed', '2026-12-08 12:00', 'closed', { opensAt: null }],
+  ['Tu 09:00-12:00', '2026-12-08 13:00', 'closed', { opensAt: '09:00', opensIn: 7 }],
+  // 68-69: an opening eight days ahead is past the week and not said; a span past midnight is not a whole day
+  ['Dec 16 10:00-12:00', '2026-12-08 13:00', 'closed', { opensAt: null }],
+  ['Mo-Su 10:00-02:00', '2026-12-08 23:00', 'open', { until: '02:00' }],
 ];
 
 const hhmm = (min: number | undefined) => (min == null ? undefined : `${String(Math.floor((min % 1440) / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`);
@@ -113,6 +123,8 @@ for (const [i, [value, when, state, extra]] of CASES.entries()) {
     assert.equal(r.state, state, `reason: ${r.reason ?? '-'}`);
     if (extra?.until) assert.equal(hhmm(r.until), extra.until);
     if (extra?.opensAt) assert.equal(hhmm(r.opensAt), extra.opensAt);
+    if (extra?.opensAt === null) assert.equal(r.opensAt, undefined, 'no opening is guessed');
+    if (extra?.opensAt) assert.equal(r.opensIn, extra.opensIn, 'days ahead');
     if (extra?.allDay) assert.equal(r.allDay, true);
   });
 }

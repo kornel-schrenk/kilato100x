@@ -25,8 +25,11 @@ export const directions: Feature = {
     const label = p.name ?? '';
     const url = directionsUrl(p, label, navigator.userAgent);
     // On a computer the link shows the place on openstreetmap.org, which gives no directions: the button says so.
-    const text = url.startsWith('https://www.openstreetmap.org/') ? TEXT[ctx.ui()].osm : TEXT[ctx.ui()].button;
-    return `<a class="directions" href="${ctx.esc(url)}" target="_blank" rel="noopener">${PIN}<span>${ctx.esc(text)}</span></a>`;
+    const web = url.startsWith('https://www.openstreetmap.org/');
+    const text = web ? TEXT[ctx.ui()].osm : TEXT[ctx.ui()].button;
+    // Only the web page opens in a new tab. A geo: or Apple Maps link hands over to the maps app, and a new tab would be
+    // left behind empty.
+    return `<a class="directions" href="${ctx.esc(url)}"${web ? ' target="_blank" rel="noopener"' : ''}>${PIN}<span>${ctx.esc(text)}</span></a>`;
   },
   privacy: (ui) => TEXT[ui].privacy,
 };

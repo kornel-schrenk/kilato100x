@@ -32,6 +32,8 @@ export const STRINGS = {
     closed: 'Zárva',
     until: (t: string) => `${t}-ig`,
     opens: (t: string) => `nyit ${t}-kor`,
+    /** Closed for today: the day it opens, 1 = tomorrow ... 7 = the same weekday next week; wd 0 = Monday. */
+    opensOn: (inDays: number, wd: number, t: string) => `nyit ${inDays === 1 ? 'holnap' : ['hétfőn', 'kedden', 'szerdán', 'csütörtökön', 'pénteken', 'szombaton', 'vasárnap'][wd]} ${t}-kor`,
     unclear: 'Nyitvatartás nem egyértelmű',
     hoursRaw: 'Nyitvatartás az OpenStreetMapen',
     hoursNote: 'A nyitvatartás az OpenStreetMapből jön, és lehet pontatlan.',
@@ -114,6 +116,7 @@ export const STRINGS = {
     closed: 'Closed',
     until: (t: string) => `until ${t}`,
     opens: (t: string) => `opens ${t}`,
+    opensOn: (inDays: number, wd: number, t: string) => `opens ${inDays === 1 ? 'tomorrow' : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][wd]} ${t}`,
     unclear: 'Hours unclear',
     hoursRaw: 'Hours on OpenStreetMap',
     hoursNote: 'Opening hours come from OpenStreetMap and may be wrong.',

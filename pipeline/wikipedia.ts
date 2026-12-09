@@ -20,15 +20,18 @@ class Retryable extends Error {
 // GeoSearch runs on Wikipedia's search cluster, which answers "too busy" or HTTP 429 to clients that ask quickly.
 // Measured on 2026-12-08: 17 requests 100 ms apart passed, then the cluster refused, and it kept refusing at 1.2 s apart.
 // So search requests wait 4 s, other requests 0.2 s, and a refusal waits at least as long as its Retry-After header says.
-const PAUSE_MS = { search: 4000, other: 200 };
+// Wikidata answered HTTP 429 five times in 51 requests 0.2 s apart (2026-12-09), each costing 30 to 47 s, so its
+// requests wait 1 s.
+const PAUSE_MS = { search: 4000, other: 200, wikidata: 1000 };
 const BACKOFF_MS = [10_000, 30_000, 60_000, 120_000, 240_000, 300_000];
 
-// The whole Wikipedia step gives up after 20 minutes. A failed weekly build publishes nothing, so the page keeps last
-// week's data and, after 10 days, says the rebuild may have stalled.
-export const WIKI_DEADLINE_MS = 20 * 60_000;
+// The whole Wikipedia step gives up after 30 minutes: about 13 on this Pi for the articles, and about 5 for what
+// Wikidata says each leftover article is. A failed weekly build publishes nothing, so the page keeps last week's data
+// and, after 10 days, says the rebuild may have stalled.
+export const WIKI_DEADLINE_MS = 30 * 60_000;
 
 // `waits` exists for the tests, which cannot sit through real pauses: they pass short ones.
-export type Waits = { pause: { search: number; other: number }; backoff: number[] };
+export type Waits = { pause: { search: number; other: number; wikidata?: number }; backoff: number[] };
 
 export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?: (s: string) => void; deadlineMs?: number; waits?: Waits } = {}): Fetcher & { stats: { hits: number; fetched: number } } {
   mkdirSync(cacheDir, { recursive: true });
@@ -63,7 +66,7 @@ export function cachedFetcher(cacheDir: string, opts: { offline?: boolean; log?:
         if (json.error) throw new Error(`API error ${code}: ${json.error.info}`);
         writeFileSync(file, JSON.stringify(json));
         stats.fetched++;
-        await sleep(isSearch ? pause.search : pause.other);
+        await sleep(isSearch ? pause.search : url.includes('wikidata.org') ? (pause.wikidata ?? pause.other) : pause.other);
         return json;
       } catch (e) {
         lastErr = e;
@@ -205,4 +208,45 @@ export async function titleInfo(fetchJson: Fetcher, lang: string, titles: string
     }
   }
   return out;
+}
+
+type Claims = Record<string, { mainsnak?: { datavalue?: { value?: { id?: string } } } }[]>;
+
+/** One Wikidata property's item values for each id, 50 ids a request. Ids with no such claim map to []. */
+async function itemClaims(fetchJson: Fetcher, ids: string[], prop: string): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  const sorted = [...new Set(ids)].sort();
+  for (let i = 0; i < sorted.length; i += 50) {
+    const batch = sorted.slice(i, i + 50);
+    const url = 'https://www.wikidata.org/w/api.php?' + new URLSearchParams({ action: 'wbgetentities', format: 'json', formatversion: '2', maxlag: '5', ids: batch.join('|'), props: 'claims' }).toString();
+    const json = (await fetchJson(url)) as { entities?: Record<string, { claims?: Claims }> };
+    for (const id of batch) {
+      const claims = json.entities?.[id]?.claims?.[prop] ?? [];
+      out.set(id, claims.map((c) => c.mainsnak?.datavalue?.value?.id).filter((x): x is string => !!x));
+    }
+  }
+  return out;
+}
+
+export type Classes = {
+  /** Wikidata item -> what it is an instance of (P31). */
+  instanceOf: Map<string, string[]>;
+  /** Class -> the classes it is a subclass of (P279), for every class met within `depth` steps up. */
+  parents: Map<string, string[]>;
+};
+
+/**
+ * What each Wikidata item is: its P31 classes and their P279 parents, `depth` levels up. A level is one request per 50
+ * new classes, so the cost is bounded: about 21 requests for 1,000 items, and a few per level after that.
+ */
+export async function classes(fetchJson: Fetcher, qids: string[], depth = 4): Promise<Classes> {
+  const instanceOf = await itemClaims(fetchJson, qids, 'P31');
+  const parents = new Map<string, string[]>();
+  let level = [...new Set([...instanceOf.values()].flat())];
+  for (let d = 0; d < depth && level.length; d++) {
+    const got = await itemClaims(fetchJson, level.filter((c) => !parents.has(c)), 'P279');
+    for (const [c, ps] of got) parents.set(c, ps);
+    level = [...new Set([...got.values()].flat())].filter((c) => !parents.has(c));
+  }
+  return { instanceOf, parents };
 }

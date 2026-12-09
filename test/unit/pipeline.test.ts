@@ -6,9 +6,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { cachedFetcher, geosearchBox, pageInfo, sitelinks, titleInfo } from '../../pipeline/wikipedia.ts';
+import { cachedFetcher, classes, geosearchBox, pageInfo, sitelinks, titleInfo } from '../../pipeline/wikipedia.ts';
 import { enrich } from '../../pipeline/enrich.ts';
-import { merge, notAPlace, type Entity } from '../../pipeline/merge.ts';
+import { merge, notAPlace, whatItIs, type Entity } from '../../pipeline/merge.ts';
 import { parseWikipediaTag, readOsmPlaces, toPlace, type OsmPlace } from '../../pipeline/osm.ts';
 import { simplifyRing, writeData } from '../../pipeline/write.ts';
 import { cellKey, cellOf } from '../../src/core/geo.ts';
@@ -31,11 +31,17 @@ test('recorded answers only: an unrecorded question fails instead of going onlin
 test('Wikipedia joins the OSM places as recorded', async () => {
   const { places, stats, articles, fetchJson } = await run();
   assert.deepEqual(articles, { hu: 58, en: 14, entities: 60 });
-  // 21 recorded articles are left out as not places to look at: 4 stops, a school, 10 streets and passages, 2 publishers,
-  // 2 associations, the tram network, a bombing and a constituency (listed in the test of notAPlace below).
-  assert.deepEqual(stats, { byQid: 18, byTag: 0, byName: 0, viaLookup: 17, standalone: 21, notPlaces: 21 });
+  // 21 recorded articles are left out by their titles: 4 stops, a school, 10 streets and passages, 2 publishers,
+  // 2 associations, the tram network, a bombing and a constituency (listed in the test of notAPlace below). 4 more by
+  // what Wikidata says they are: MOKÉP (a film distributor), the Madách Színház of 1940-1944 (a theatre company), the
+  // Budapesti Közlekedési Központ (a transport company) and the Pénzügyminisztérium (a ministry). 17 stay as places:
+  // squares, palaces, a monument, the main post office, Gozsdu-udvar and others.
+  assert.deepEqual(stats, { byQid: 18, byTag: 0, byName: 0, viaLookup: 17, standalone: 17, notPlaces: 21, notSights: 4 });
   assert.equal(fetchJson.stats.fetched, 0);
-  assert.equal(places.length, 833);
+  assert.equal(places.length, 829);
+  const notable = new Set(places.filter((p) => p.kind === 'notable').map((p) => p.name));
+  for (const gone of ['MOKÉP', 'Madách Színház', 'Budapesti Közlekedési Központ', 'Pénzügyminisztérium']) assert.ok(!notable.has(gone), `${gone} is not a sight`);
+  for (const kept of ['Gozsdu-udvar', 'Vörösmarty tér', 'József nádor emlékmű', 'Anker-palota']) assert.ok(notable.has(kept), `${kept} stays`);
 });
 
 test('the basilica is one sight with its Hungarian and English articles and other languages', async () => {
@@ -65,7 +71,7 @@ test('every place is inside the area, ids are unique, and no article is used twi
     }
   }
   const standalone = places.filter((p) => p.kind === 'notable');
-  assert.equal(standalone.length, 21);
+  assert.equal(standalone.length, 17);
   for (const p of standalone) assert.equal(p.cat, 'sights');
 });
 
@@ -192,7 +198,7 @@ test('OSM tags become a place: other names only when they differ, trimmed hours,
   assert.equal(parseWikipediaTag('HU:Budapest'), undefined);
 });
 
-test('the join: a name joins only sights, culture and stay within 200 m; leftover articles become places with stable ids', () => {
+test('the join: a name joins sights, culture and stay within 200 m and other places within 100 m, an id beats a name, leftover articles become places with stable ids', () => {
   const at = (m: number) => 47.5 + m / 111195.08;
   const sight = (id: string, name: string, lat: number, extra: Partial<OsmPlace> = {}): OsmPlace => ({ id, lat, lon: 19.05, cat: 'sights', kind: 'monument', name, ...extra });
   const ent = (key: string, hu: string | undefined, lat: number, more: Record<string, string> = {}, qid?: string): Entity =>
@@ -201,15 +207,20 @@ test('the join: a name joins only sights, culture and stay within 200 m; leftove
     sight('s1', 'Régi szobor', at(0)),
     sight('s2', 'Új szobor', at(0)),
     { id: 'f1', lat: at(0), lon: 19.05, cat: 'food', kind: 'cafe', name: 'Kávé (Budapest)' },
+    { id: 'f2', lat: at(0), lon: 19.05, cat: 'shops', kind: 'books', name: 'Könyvesbolt' },
+    sight('s0', 'Kilencedik', at(0)), // listed before s7, which names the same article by its id
     sight('s3', 'Távoli kapu', at(0)),
     sight('s4', 'Bridge', at(0), { nameEn: 'Old Bridge' }),
     sight('s5', 'Lookup by id', at(0), { wikidata: 'Q9' }),
     sight('s6', 'Lookup by title', at(0), { wikipediaTag: { lang: 'de', title: 'Tor' } }),
+    sight('s7', 'Kilencedik', at(0), { wikidata: 'Q10' }),
   ];
   const entities = [
     ent('Q1', 'Régi szobor (Budapest)', at(150), { de: 'Alte Statue' }, 'Q1'), // the same name 150 m away: joins s1
     ent('Q2', 'Új szobor', at(120), {}, 'Q2'), // same grid square as Q1: joins s2
-    ent('Q3', 'Kávé', at(10), {}, 'Q3'), // a café is never joined by name, so this stays an article of its own
+    ent('Q3', 'Kávé', at(10), {}, 'Q3'), // the café's own article 10 m away: joins f1, so the café does not show twice
+    ent('Q7', 'Könyvesbolt', at(120), {}, 'Q7'), // a shop's name 120 m away: past the 100 m for shops, stays its own
+    ent('Q10', 'Kilencedik', at(5), {}, 'Q10'), // s7 names it by id, so s0's name match cannot take it
     ent('Q4', 'Távoli kapu', at(201), {}, 'Q4'), // 201 m: too far, stays its own
     ent('Q5', 'Híd', at(50), { en: 'Old Bridge' }, 'Q5'), // joins s4 by its English name
     ent('hu:Régi kút', 'Régi kút', at(400)), // no Wikidata id: its id comes from its key
@@ -220,14 +231,18 @@ test('the join: a name joins only sights, culture and stay within 200 m; leftove
   const byId = new Map(out.map((p) => [p.id, p]));
   assert.deepEqual(byId.get('s1')?.wiki, { hu: 'Régi szobor (Budapest)', other: { de: 'Alte Statue' } });
   assert.deepEqual(byId.get('s2')?.wiki, { hu: 'Új szobor' });
-  assert.equal(byId.get('f1')?.wiki, undefined);
+  assert.deepEqual(byId.get('f1')?.wiki, { hu: 'Kávé' });
+  assert.equal(byId.get('f2')?.wiki, undefined);
+  assert.deepEqual(byId.get('s7')?.wiki, { hu: 'Kilencedik' });
+  assert.equal(byId.get('s0')?.wiki, undefined);
   assert.equal(byId.get('s3')?.wiki, undefined);
   assert.deepEqual(byId.get('s4')?.wiki, { hu: 'Híd', en: 'Old Bridge' });
   assert.deepEqual(byId.get('s5')?.wiki, { hu: 'Kilenc', other: { fr: 'Neuf' } });
   assert.deepEqual(byId.get('s6')?.wiki, { en: 'Gate', other: { de: 'Tor' } });
   for (const p of out) assert.ok(!('wikidata' in p) && !('wikipediaTag' in p), `${p.id} keeps no OSM reference`);
-  assert.deepEqual(stats, { byQid: 0, byTag: 0, byName: 3, viaLookup: 2, standalone: 3, notPlaces: 0 });
-  assert.deepEqual(byId.get('q3'), { id: 'q3', lat: at(10), lon: 19.05, cat: 'sights', kind: 'notable', name: 'Kávé', wiki: { hu: 'Kávé' } });
+  assert.deepEqual(stats, { byQid: 1, byTag: 0, byName: 4, viaLookup: 2, standalone: 3, notPlaces: 0, notSights: 0 });
+  assert.equal(byId.has('q3'), false);
+  assert.deepEqual(byId.get('q7'), { id: 'q7', lat: at(120), lon: 19.05, cat: 'sights', kind: 'notable', name: 'Könyvesbolt', wiki: { hu: 'Könyvesbolt' } });
   assert.equal(byId.get('q4')?.name, 'Távoli kapu');
   // FNV-1a of "hu:Régi kút" is 1925025382, "vu3z3a" in base 36 (worked out apart from the code).
   assert.equal(byId.get('avu3z3a')?.name, 'Régi kút');
@@ -475,6 +490,12 @@ test('articles with no OSM place: stops, schools, streets, districts, companies 
     assert.equal(notAPlace({ titles: { en: title } }), `title ${title}`, title);
   }
   assert.equal(notAPlace({ titles: { en: "St. Stephen's Basilica" } }), null);
+  // Events, crimes and lists that Wikidata gives no class (the third judge's examples), in any language.
+  for (const title of ['2013-as soroksári gyilkosság', 'Fenyő-gyilkosság', 'Hungária körúti bankrablás', 'Sápi Attila eltűnése', 'Tüntetések a Broadway jegyirodánál',
+    "Expo '96", 'Műegyetemi lőtértűz', 'Sziget Fesztivál 2025', '2019-es budapesti hajókatasztrófa']) assert.equal(hu(title), `title ${title}`, title);
+  for (const title of ['2016 Red Bull Air Race of Budapest', 'List of ambassadors of China to Hungary']) assert.equal(notAPlace({ titles: { en: title } }), `title ${title}`, title);
+  // A year inside a name, a tower or a fire station are not events.
+  for (const title of ['Tűztorony', 'Millenniumi emlékmű', '1956-os emlékmű (Budapest)'.replace('1956-os ', 'Az 1956-os ')]) assert.equal(hu(title), null, title);
   // Only Hungarian rules for Hungarian titles: a German "Straße" title is not judged, the Hungarian one is.
   assert.equal(notAPlace({ titles: { de: 'Váci utca' } }), null);
   // The other language marked the subject as a whole area: the article that came in without a type stays out too.
@@ -498,4 +519,76 @@ test('geosearch remembers the titles it leaves out as areas, and the join leaves
   const { places, stats } = merge([], [area, statue], { sitelinks: new Map(), titles: new Map() }, skipped);
   assert.deepEqual(places.map((p) => p.name), ['Szobor']);
   assert.equal(stats.notPlaces, 1);
+});
+
+test('what an article is: the nearest class decides between "not a sight" and "a sight", and a sight beats an organisation', () => {
+  // A small made-up class tree with the real ids of the roots (comments name them).
+  const parents = new Map<string, string[]>([
+    ['Qcave', ['Qnatcav']], ['Qnatcav', ['Q618123']], ['Q618123', ['Qx1']], ['Qx1', ['Qx2']], ['Qx2', ['Q1190554']], // a cave kind -> ... feature, and far up "occurrence"
+    ['Qmurder', ['Q83267']], // murder -> crime
+    ['Qsteammill', ['Qmill']], ['Qmill', ['Q41176', 'Q83405']], // steam mill -> mill -> building and factory, the same distance
+    ['Qhotel', ['Q4830453', 'Qlodging']], ['Qlodging', ['Qbuildingtype']], ['Qbuildingtype', ['Q41176']], // hotel -> business (1 step) and building (3 steps)
+    ['Qngo', ['Q43229']], // NGO -> organisation
+    ['Qartmuseum', ['Q33506']], // art museum -> museum
+  ]);
+  assert.deepEqual(whatItIs(['Qcave'], parents), { is: 'sight', via: 'Q618123' }); // occurrence is 5 steps up, the feature 2
+  assert.deepEqual(whatItIs(['Qmurder'], parents), { is: 'not', via: 'Q83267' });
+  assert.deepEqual(whatItIs(['Qsteammill'], parents), { is: 'not', via: 'Q83405' }); // a tie goes to "not a sight"
+  assert.deepEqual(whatItIs(['Qhotel'], parents), { is: 'sight', via: 'Q41176' }); // a building beats a business at any distance
+  assert.deepEqual(whatItIs(['Qngo'], parents), { is: 'not', via: 'Q43229' });
+  assert.deepEqual(whatItIs(['Q1497364', 'Q83620'], new Map([['Q1497364', ['Q811979']]])), { is: 'sight', via: 'Q811979' }); // Gozsdu-udvar: building complex and passage
+  // A factory that is itself a museum or a listed monument stays.
+  assert.deepEqual(whatItIs(['Q83405', 'Q33506'], parents), { is: 'sight', via: 'Q33506' });
+  assert.deepEqual(whatItIs(['Q83405', 'Q811165'], parents), { is: 'sight', via: 'Q811165' });
+  assert.deepEqual(whatItIs(['Qartmuseum'], parents), { is: 'sight', via: 'Q33506' });
+  // Nothing known: unknown, and the title rules decide.
+  assert.deepEqual(whatItIs([], parents), { is: 'unknown' });
+  assert.deepEqual(whatItIs(['Qnothing'], parents), { is: 'unknown' });
+  // Only `depth` steps up are looked at: four by default, so a building four steps up counts and five steps up does not.
+  assert.deepEqual(whatItIs(['Qcave'], parents, 1), { is: 'unknown' });
+  const chain = new Map([['Qa', ['Qb']], ['Qb', ['Qc']], ['Qc', ['Qd']], ['Qd', ['Q41176']], ['Q0', ['Qa']]]);
+  assert.deepEqual(whatItIs(['Qa'], chain), { is: 'sight', via: 'Q41176' });
+  assert.deepEqual(whatItIs(['Q0'], chain), { is: 'unknown' });
+  // The nearest sight class counts, not the farthest: a building one step up beats a factory two steps up, though a
+  // structure three steps up would not.
+  const mixed = new Map([['Qx', ['Q41176', 'Qy']], ['Qy', ['Q83405']], ['Q41176', ['Qz']], ['Qz', ['Q811979']]]);
+  assert.deepEqual(whatItIs(['Qx'], mixed), { is: 'sight', via: 'Q41176' });
+});
+
+test('the join leaves out an article Wikidata calls a crime, a ministry or a company, and keeps the square', () => {
+  const ent = (qid: string, hu: string): Entity => ({ key: qid, qid, lat: 47.5, lon: 19.05, titles: { hu }, used: false });
+  const entities = [ent('Q1', 'Egy tér'), ent('Q2', 'Egy eset'), ent('Q3', 'Egy minisztérium'), ent('Q4', 'Egy cég'), ent('Q5', 'Valami')];
+  const cls = {
+    instanceOf: new Map([['Q1', ['Q174782']], ['Q2', ['Q83267']], ['Q3', ['Q192350']], ['Q4', ['Q783794']], ['Q5', []]]),
+    parents: new Map<string, string[]>(),
+  };
+  const empty = { sitelinks: new Map(), titles: new Map() };
+  const without = merge([], entities, empty);
+  assert.deepEqual(without.standalone.map((e) => e.qid), ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']);
+  const { places, stats } = merge([], entities, empty, new Set(), cls);
+  assert.deepEqual(places.map((p) => p.name), ['Egy tér', 'Valami']);
+  assert.equal(stats.notSights, 3);
+  assert.equal(stats.standalone, 2);
+});
+
+test('Wikidata classes: P31 for the items in batches of 50, then P279 parents level by level, never asking twice', async () => {
+  const tree: Record<string, { P31?: string[]; P279?: string[] }> = { C1: { P279: ['C2'] }, C2: { P279: ['C3'] }, C3: { P279: ['C1'] } }; // a loop
+  const items = Array.from({ length: 51 }, (_, i) => `Q${i + 1}`);
+  for (const q of items) tree[q] = { P31: [q === 'Q51' ? 'C2' : 'C1'] };
+  const claim = (id: string) => ({ mainsnak: { datavalue: { value: { id } } } });
+  const f = fakeFetcher((u) => ({
+    entities: Object.fromEntries(u.searchParams.get('ids')!.split('|').map((id) => [id, { claims: Object.fromEntries(Object.entries(tree[id] ?? {}).map(([p, v]) => [p, (v as string[]).map(claim)])) }])),
+  }));
+  const c = await classes(f, items);
+  assert.equal(c.instanceOf.get('Q1')![0], 'C1');
+  assert.deepEqual(c.instanceOf.get('Q51'), ['C2']);
+  assert.deepEqual([...c.parents].sort(), [['C1', ['C2']], ['C2', ['C3']], ['C3', ['C1']]]);
+  // 51 items in two requests, then C1 and C2 in one, then C3 in one; the loop back to C1 asks nothing.
+  assert.deepEqual(f.asked.map((u) => u.searchParams.get('ids')!.split('|').length), [50, 1, 2, 1]);
+  assert.ok(f.asked.every((u) => u.hostname === 'www.wikidata.org' && u.searchParams.get('props') === 'claims'));
+  // A depth of 0 asks for the items' P31 only.
+  const g = fakeFetcher(() => ({ entities: {} }));
+  const d0 = await classes(g, ['Q1'], 0);
+  assert.equal(g.asked.length, 1);
+  assert.deepEqual(d0.instanceOf.get('Q1'), []);
 });

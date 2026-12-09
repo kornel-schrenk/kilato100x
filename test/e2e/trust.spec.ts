@@ -1,8 +1,10 @@
 // What a person needs to trust the page before passing it on. Each test here answers a finding of the third review
 // round (the ship test): a way back after location is refused, a rough position said as rough, what Open now leaves
 // out, a map that shows the places "Most relevant" names, search that forgives an apostrophe, dialogs that keep the
-// keyboard inside, and a map credit the open sheet does not cover.
-import { test, expect, DEAK, openAt, rows, center, mode, metres } from './fixtures.ts';
+// keyboard inside, and a map credit the open sheet does not cover. The fourth round's ship test added: a quiet Open now
+// line, a pick-a-spot note that steps aside after the first tap, a phone on its side, a wide screen's sheet and note,
+// no notable article as the strip's sight, and rows that are not rebuilt on every step of a walk.
+import { test, expect, DEAK, openAt, rows, center, mode, metres, south } from './fixtures.ts';
 
 type View = { north: number; south: number; west: number; east: number };
 const view = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { kilato: { view(): View } }).kilato.view());
@@ -64,18 +66,55 @@ test.describe('a rough position', () => {
 test.describe('at Deák tér', () => {
   test.use({ geolocation: DEAK, permissions: ['geolocation'] });
 
-  test('Open now says how many places it leaves out for unknown hours, and one tap shows them all again', async ({ page }) => {
+  test('Open now says in one quiet line how many places it leaves out for unknown hours; the switch brings them back', async ({ page }) => {
     await openAt(page);
     const all = await rows(page);
     const unknown = all.filter((r) => r.open === null || r.open === 'unclear').length;
     expect(unknown).toBeGreaterThan(0);
     await page.locator('.open-now').click();
-    const note = page.locator('#feature-notes .notice');
-    await expect(note).toContainText(`${unknown} more places have no clear opening hours`);
-    await note.locator('button').click();
+    const note = page.locator('#feature-notes .feature-note');
+    await expect(note).toHaveText(`${unknown} more without known hours are left out.`);
+    await expect(note.locator('button')).toHaveCount(0);
+    // One line of small text, not a box with a button.
+    const lineHeight = await note.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect((await note.boundingBox())!.height).toBeLessThanOrEqual(lineHeight + 1);
+    await page.locator('.open-now').click();
     await expect(page.locator('.open-now')).toHaveAttribute('aria-pressed', 'false');
     await expect(note).toHaveCount(0);
     await expect.poll(async () => (await rows(page)).length).toBe(all.length);
+  });
+
+  test('the strip never offers a notable article with no OSM place of its own as the sight to see', async ({ page }) => {
+    await openAt(page);
+    const ids = await page.locator('#nownear .nn-card').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id!));
+    expect(ids.length).toBeGreaterThan(0);
+    const byId = new Map((await rows(page)).map((r) => [r.id, r]));
+    for (const id of ids) expect(byId.get(id)?.kind, id).not.toBe('notable');
+    // And there are notable places in the list it could have taken.
+    expect([...byId.values()].some((r) => r.kind === 'notable' && r.distance < 300)).toBe(true);
+  });
+
+  test('a walk step keeps the rows on screen: it moves them and changes their distances, and builds only new ones', async ({ page, context }) => {
+    await openAt(page);
+    await page.evaluate(() => { (window as unknown as { __before: Set<Element> }).__before = new Set(document.querySelectorAll('#list .row')); });
+    const before = (await rows(page)).map((r) => r.id);
+    await context.setGeolocation(south(DEAK, 30)); // over the 15 m step: distances change and some rows trade places
+    await expect.poll(async () => (await center(page))!.lat).toBeLessThan(DEAK.latitude);
+    await page.waitForTimeout(400);
+    const after = await rows(page);
+    const shown = await page.locator('#list .row').evaluateAll((els) => els.map((e) => ({
+      id: (e as HTMLElement).dataset.id!, dist: e.querySelector('.dist')!.textContent!, same: (window as unknown as { __before: Set<Element> }).__before.has(e),
+    })));
+    expect(after.slice(0, 5).map((r) => r.id)).not.toEqual(before.slice(0, 5)); // the step did reorder the top of the list
+    // What the screen shows is the new list, in its order, with its distances, as a fresh page would show it.
+    expect(shown.map((r) => r.id)).toEqual(after.slice(0, shown.length).map((r) => r.id));
+    for (const [i, r] of shown.entries()) {
+      const d = after[i].distance;
+      expect(r.dist, r.id).toBe(d < 5 ? 'here' : `${Math.max(10, Math.round(d / 10) * 10)}m`);
+    }
+    // And most of those rows are the same nodes as before the step.
+    const fresh = shown.filter((r) => !r.same).length;
+    expect(fresh).toBeLessThan(shown.length / 4);
   });
 
   test('"Most relevant" zooms to where its first places are, not out to the whole kilometre', async ({ page }) => {
@@ -165,5 +204,73 @@ test.describe('on a small phone', () => {
       const top = await page.evaluate(([x, yy]) => !!document.elementFromPoint(x, yy)?.closest('.leaflet-control-attribution'), [b.x + b.width / 2, y]);
       expect(top, `the credit is on top at y=${Math.round(y)}`).toBe(true);
     }
+  });
+});
+
+test.describe('picking a spot by hand', () => {
+  test.use({ permissions: [] });
+  test('after the first tap the note steps aside: only its button stays, at the edge, clear of the crosshair', async ({ page }) => {
+    await page.goto('./');
+    await page.locator('#btn-start').click();
+    const note = page.locator('.map-note');
+    await expect(note).toContainText('Location is off');
+    const m = (await page.locator('#map').boundingBox())!;
+    const before = (await note.boundingBox())!;
+    await page.mouse.click(m.x + m.width / 2 + 40, m.y + m.height / 3);
+    await expect(note.locator('p')).toBeHidden();
+    await expect(page.locator('#btn-me')).toBeVisible();
+    const after = (await note.boundingBox())!;
+    expect(after.width).toBeLessThan(m.width * 0.6);
+    expect(after.height).toBeLessThan(before.height + 1);
+    expect(after.x).toBeGreaterThan(m.x + m.width / 2); // right of the crosshair
+  });
+});
+
+test.describe('a phone on its side', () => {
+  test.use({ geolocation: DEAK, permissions: ['geolocation'] });
+  for (const size of [{ width: 640, height: 360 }, { width: 568, height: 320 }]) {
+    test(`${size.width}x${size.height}: the header fits, the moment floats over the map as pills, and the list still shows two rows`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openAt(page);
+      // Nothing in the header spills out of the panel column.
+      const spill = await page.evaluate(() => {
+        const bar = document.querySelector('.bar')!.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>('.bar button, .bar .brand')].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && (r.right > bar.right + 0.5 || r.left < bar.left - 0.5 || r.bottom > bar.bottom + 0.5);
+        }).map((el) => el.id || el.className);
+      });
+      expect(spill).toEqual([]);
+      await expect(page.locator('#nownear')).toBeVisible();
+      const cards = page.locator('#nownear .nn-card');
+      expect(await cards.count()).toBeGreaterThan(0);
+      for (const box of await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box).toBeLessThanOrEqual(48);
+      // Over the top of the map, beside the panel, so it costs the list no row.
+      const panel = (await page.locator('.panel').boundingBox())!;
+      expect((await cards.first().boundingBox())!.x).toBeGreaterThanOrEqual(panel.x + panel.width);
+      // At least two whole rows of places below it.
+      const whole = await page.locator('#list .row').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().bottom <= innerHeight).length);
+      expect(whole).toBeGreaterThanOrEqual(2);
+    });
+  }
+});
+
+test.describe('a wide screen', () => {
+  test.use({ permissions: [] });
+  test('an open place does not cover the map note: the note moves to the top', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('./');
+    await page.locator('#btn-start').click();
+    await expect(page.locator('#list .row:not(.skel)').first()).toBeVisible();
+    const note = page.locator('.map-note');
+    await expect(note).toContainText('Location is off');
+    await page.locator('#list .row-main').first().click();
+    const sheet = page.locator('#detail');
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(400); // the sheet's slide
+    const a = (await note.boundingBox())!;
+    const b = (await sheet.boundingBox())!;
+    const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    expect(overlap).toBe(false);
   });
 });

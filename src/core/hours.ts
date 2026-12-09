@@ -16,7 +16,8 @@
 export type Local = { y: number; m: number; d: number; wd: number; min: number }; // m 1-12, wd 0 = Monday, min 0-1439
 
 export type HoursState = 'open' | 'closed' | 'unclear';
-export type HoursStatus = { state: HoursState; until?: number; opensAt?: number; allDay?: boolean; reason?: string };
+/** opensAt with opensIn: the place opens that many days ahead (1 = tomorrow, at most 7), at that minute of the day. */
+export type HoursStatus = { state: HoursState; until?: number; opensAt?: number; opensIn?: number; allDay?: boolean; reason?: string };
 
 type DateRange = { fm: number; fd: number; tm: number; td: number }; // inclusive, month 1-12, day 1-31
 type Rule = {
@@ -316,7 +317,7 @@ export function hoursAt(parsed: ParsedHours, local: Local): HoursStatus {
   const answers: HoursStatus[] = [];
   for (const hToday of todayOpts) for (const hPrev of prevOpts) answers.push(evaluate(parsed.rules, local, hToday, hPrev));
   const first = answers[0];
-  if (answers.every((a) => a.state === first.state && a.until === first.until && a.opensAt === first.opensAt && a.allDay === first.allDay)) return first;
+  if (answers.every((a) => a.state === first.state && a.until === first.until && a.opensAt === first.opensAt && a.opensIn === first.opensIn && a.allDay === first.allDay)) return first;
   if (answers.every((a) => a.state === first.state)) return { state: first.state };
   return { state: 'unclear', reason: 'depends on whether 24 December counts as a holiday' };
 }
@@ -352,7 +353,28 @@ function evaluate(rules: Rule[], local: Local, hToday: boolean, hPrev: boolean):
     return { state: 'open', until };
   }
   const next = spans.filter((s) => s.from > t).sort((a, b) => a.from - b.from)[0];
-  return next ? { state: 'closed', opensAt: next.from } : { state: 'closed' };
+  if (next) return { state: 'closed', opensAt: next.from };
+  const later = nextOpening(rules, local);
+  return later ? { state: 'closed', ...later } : { state: 'closed' };
+}
+
+/**
+ * Closed for the rest of today: the first day of the next seven on which the place opens, and when. A day whose
+ * holiday status is uncertain counts only when both readings agree, otherwise nothing is said: no guessed opening.
+ */
+function nextOpening(rules: Rule[], local: Local): { opensAt: number; opensIn: number } | null {
+  const usesPH = rules.some((r) => r.ph);
+  for (let k = 1; k <= 7; k++) {
+    const day = addDays(local.y, local.m, local.d, k);
+    const h = usesPH ? hungarianHoliday(day.y, day.m, day.d) : false;
+    const firsts = (h === 'unsure' ? [false, true] : [h]).map((hol) => {
+      const spans = planDay(rules, day, hol).spans;
+      return spans.length ? Math.min(...spans.map((s) => s.from)) : null;
+    });
+    if (firsts.some((f) => f !== firsts[0])) return null;
+    if (firsts[0] != null) return { opensAt: firsts[0], opensIn: k };
+  }
+  return null;
 }
 
 /** The Budapest wall clock for an instant. */

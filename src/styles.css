@@ -136,6 +136,9 @@ a { color: var(--teal); }
   box-shadow: var(--sh-note);
 }
 .map-note p { margin: 0; flex: 1 1 12rem; }
+/* After the first tap in pick-a-spot mode only the buttons stay, at the right, clear of the crosshair. */
+.map-note.buttons-only { left: auto; background: none; box-shadow: none; padding: 0; }
+.map-note.buttons-only .pill { box-shadow: var(--sh-float); }
 
 .pill {
   display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s4); border-radius: var(--r-pill); border: 0;
@@ -215,7 +218,7 @@ a { color: var(--teal); }
 .nn-card .disc { width: 28px; height: 28px; flex: none; }
 .nn-card .dist { padding: 0; }
 .nn-card .dist b { font-size: var(--t-lead); }
-.nn-name { font-weight: 650; font-size: var(--t-body); line-height: 1.2; overflow-wrap: break-word; hyphens: auto; } /* a name is never cut, and breaks only where a word does not fit */
+.nn-name { font-weight: 650; font-size: var(--t-body); line-height: 1.2; overflow-wrap: break-word; hyphens: manual; } /* a name is never cut, and breaks inside a word only where the word is wider than the card */
 .nn-card .hours { font-size: var(--t-small); white-space: nowrap; }
 .nn-card:active { transform: scale(0.98); }
 /* The count and the order switch share a row when they fit; the caption runs underneath. */
@@ -258,6 +261,7 @@ a { color: var(--teal); }
 .notice { margin: var(--s2) var(--s4); padding: var(--s3) var(--s4); background: var(--panel); border-left: 5px solid var(--sun); border-radius: var(--r-s); color: var(--ink); }
 .notice .pill { margin-top: var(--s2); }
 .notice.stale { border-left-color: var(--accent); }
+.feature-note { margin: 0 var(--s4) var(--s1); color: var(--mute); font-size: var(--t-small); line-height: 1.35; }
 
 .list { list-style: none; margin: 0; padding: 0 var(--s2); }
 .row { position: relative; border-radius: var(--r-m); }
@@ -345,6 +349,13 @@ a { color: var(--teal); }
   /* Beside the list it came from, at the inner edge of the map, not in the far corner. */
   .sheet { left: calc(var(--panel-w) + var(--s4)); right: auto; bottom: var(--s4); width: min(400px, calc(100vw - var(--panel-w) - var(--s6))); max-height: calc(100dvh - var(--s6)); border-radius: var(--r-l); }
 }
+/* On a wide screen the sheet stands at the bottom of the map, where the map note is: the note moves to the top. */
+@media (min-width: 820px) {
+  .has-detail .map-note { bottom: auto; top: var(--s4); }
+}
+/* Focus moves to a place's title when it opens, so a screen reader starts there; the title is not a control, so no ring.
+   The close button, the first control, shows its ring on Tab. */
+#detail-title:focus { outline: none; }
 
 /* ---------- overlays ---------- */
 
@@ -433,7 +444,25 @@ a { color: var(--teal); }
   .facts { margin: 0; align-items: center; }
   .directions { min-height: var(--tap); }
   .sheet-body { padding-bottom: var(--s3); }
-  .nownear { display: none; }
+  /* The panel has room for two or three rows of places here, so the strip floats over the top of the map, where nothing
+     else is, as a row of pills that scrolls sideways: the moment stays on the first screen and costs the list nothing.
+     The cards take taps; the space between them leaves the map to its drags. */
+  .nownear {
+    position: fixed; z-index: 650; top: calc(var(--s1) + var(--safe-t)); left: calc(var(--panel-w) + var(--s1)); right: calc(var(--s1) + var(--safe-r));
+    padding: 0; pointer-events: none;
+  }
+  .nownear-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Room inside the scroller for the pills' shadow, which it would otherwise cut into a pale box. */
+  .nownear-cards { padding: 2px 6px 8px; scroll-padding: 0 6px; }
+  .nn-card {
+    pointer-events: auto; flex: 0 0 auto; max-width: 13rem; flex-direction: row; align-items: center; gap: var(--s2); min-height: var(--tap);
+    padding: 0 var(--s3) 0 var(--s1); border-radius: var(--r-pill); box-shadow: 0 2px 5px rgba(20, 33, 61, 0.28), inset 0 0 0 1.5px var(--line);
+  }
+  .nn-top { flex: none; width: auto; justify-content: flex-start; gap: var(--s1); }
+  .nn-card .disc { width: 28px; height: 28px; }
+  .nn-card .dist b { font-size: var(--t-body); }
+  .nn-name { font-size: var(--t-small); line-height: 1.1; }
+  .nn-card .hours, .nn-card .wiki { display: none; }
   .summary { padding-top: var(--s2); padding-bottom: 0; }
   .chips { padding-top: var(--s1); padding-bottom: var(--s2); }
   .lead-tools { padding-top: var(--s1); padding-bottom: var(--s2); }
@@ -457,8 +486,9 @@ a { color: var(--teal); }
   .order button { padding: 0 var(--s2); font-size: var(--t-small); }
 }
 
-/* A folding phone's cover screen, about 280 px: the brand keeps its tower and a smaller name. */
-@media (max-width: 309px) {
+/* A folding phone's cover screen, about 280 px, and a phone on its side, whose panel is about 320 px wide: the brand
+   keeps its tower and a smaller name, so search, both language codes and About fit beside it. */
+@media (max-width: 309px), (orientation: landscape) and (max-height: 560px) and (max-width: 739px) {
   .brand { gap: var(--s1); padding-right: var(--s2); }
   .brand .tower { width: 30px; height: 30px; }
   .brand .word { font-size: var(--t-body); letter-spacing: 0.04em; }

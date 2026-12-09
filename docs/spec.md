@@ -30,13 +30,29 @@ A Wikipedia article in Budapest that matches no OSM place becomes a place of its
 1. The OSM `wikidata` tag matches the article's Wikidata item.
 2. Otherwise the OSM `wikipedia` tag (`hu:Title`) matches the article's title.
 3. Otherwise the Wikidata or Wikipedia tag is looked up, and the links it returns are used.
-4. Otherwise, only for sights, culture and stay: the article's title matches the place's name after folding case and
-   accents, within 200 m.
+4. Otherwise the article's title, without a bracketed part such as "(Budapest)", matches the place's name after folding
+   case and accents: within 200 m for sights, culture and stay, within 100 m for any other place. Each article goes to
+   one place only, and steps 1 to 3 come first, so a name never takes an article an id already matched.
 
 An article that matches no place becomes a notable place of its own, unless it is about something that is not a place
-to look at: a stop or station, a school, an event (by Wikipedia's coordinate type), a whole area that the other language
-marks as one, or a street, depot, district, constituency, company, publisher, association, line or network (by the last
-word of its Hungarian title, or its English title). `pipeline/merge.ts` holds the word lists.
+to look at:
+
+- by its title or Wikipedia's coordinate type: a stop or station, a school, an event, a whole area that the other
+  language marks as one, a street, depot, district, constituency, company, publisher, association, line or network (the
+  last word of a Hungarian title, or an English title), or an event, crime, festival or list (a year at the start, or
+  words such as "gyilkosság", "rablás", "eltűnése", "tüntetés", "murder", "festival");
+- by what its Wikidata item is an instance of, followed up to four steps up the "subclass of" chain: an event, crime,
+  disaster, exhibition, person or group of people, list, former country, destroyed building, factory or plant, hospital,
+  embassy, prison, school, university or institute, ministry or office, broadcaster or publisher. The nearest class
+  decides when the same item is also a building or a sight, a tie goes to "not a place", and an item that is itself a
+  museum, a listed monument or a tourist attraction always stays. A company, organisation, business or street class
+  leaves it out only when no building, structure, square, park, monument or natural feature class is found at all, so
+  Gozsdu-udvar (a passage and a building complex) and a hotel stay.
+
+`pipeline/merge.ts` holds the word lists and the classes.
+
+"Near here now" offers a sight OSM maps as one (a church, a museum, a monument) with an article, never a notable place
+of its own.
 
 ## The 1 km circle
 
@@ -60,7 +76,9 @@ circle when they spread that far; it never re-zooms while you walk.
 While the page follows your location, a tap on the map only closes the open place and a drag only moves the map: the
 list stays around you, and the map shows "Look around here" (move the list to the map's centre) and "Back to me". In
 pick-a-spot mode the spot is the map's centre: a drag or a tap moves it, and opening a row never does (the map zooms
-out around the spot instead of panning).
+out around the spot instead of panning). The note that says so goes after the first tap or drag, and only its "Back to
+me" button stays, at the right edge, so it no longer covers the map it asks you to tap. On a wide screen an open place's
+sheet stands at the bottom of the map, so the note moves to the top.
 
 The map zooms to the places at the top of the list. In a busy place (over 400 places in the circle) it zooms to at most
 about 400 m around you, so "Most relevant", whose first places lie all over the kilometre, does not turn into a heap.
@@ -108,8 +126,12 @@ the other chips have chosen.
 
 ## Open now
 
-With "Open now" switched on, the places whose hours are not known or unclear are left out, and a line above the list
-says how many, with a button that shows them all again: they are not closed, the page just cannot tell.
+With "Open now" switched on, the places whose hours are not known or unclear are left out, and one quiet grey line above
+the list says how many: they are not closed, the page just cannot tell. The switch itself brings them back.
+
+A closed place says when it opens next: later today ("Closed · opens 16:00"), tomorrow, or on a weekday up to a week
+ahead ("Closed · opens Mon 08:00"). When a day on the way may or may not be a holiday (24 December), it says only
+"Closed".
 
 The page reads OSM `opening_hours` with its own parser (`src/core/hours.ts`). The rule is **unknown over wrong**. The
 parser either understands a value completely or says "hours unclear" and shows the raw value. It never guesses.

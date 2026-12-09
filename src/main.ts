@@ -178,6 +178,7 @@ let meMarker: L.Marker | null = null;
 
 // The map's box changes size between the start screen and the results, and on rotation: tell Leaflet every time.
 new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(document.querySelector('.mapwrap')!);
+map.on('resize', () => { if (fitPending) fitToList(); });
 
 function enterResults() {
   if (app.dataset.state === 'results') return;
@@ -255,9 +256,13 @@ function drawMap() {
  */
 let fitPending = false;
 function fitToList() {
-  fitPending = false;
   const c = list.center;
-  if (!c || !state.rows.length) return;
+  if (!c || !state.rows.length) { fitPending = false; return; }
+  // A map box that is still being laid out (the start screen giving way to the results) would give a zoom for a box a
+  // few pixels high, far out over the county: wait for the size Leaflet reports next.
+  const size = map.getSize();
+  if (size.x < 120 || size.y < 120) { fitPending = true; return; }
+  fitPending = false;
   const n = Math.min(state.rows.length, state.shown, FEATURED_ON_MAP);
   const near = state.rows.slice(0, n).map((row) => row.distance).sort((a, b) => a - b);
   let far = near[near.length - 1] ?? 0;
@@ -360,7 +365,12 @@ function hoursText(h: HoursStatus | null): { text: string; cls: string } | null 
   if (!h) return null;
   const s = t();
   if (h.state === 'open') return { text: h.allDay ? s.openAllDay : h.until != null ? `${s.open} · ${s.until(formatMinutes(h.until))}` : s.open, cls: 'open' };
-  if (h.state === 'closed') return { text: h.opensAt != null ? `${s.closed} · ${s.opens(formatMinutes(h.opensAt))}` : s.closed, cls: 'closed' };
+  if (h.state === 'closed') {
+    if (h.opensAt == null) return { text: s.closed, cls: 'closed' };
+    const at = formatMinutes(h.opensAt);
+    const when = h.opensIn ? s.opensOn(h.opensIn, (list.now.wd + h.opensIn) % 7, at) : s.opens(at);
+    return { text: `${s.closed} · ${when}`, cls: 'closed' };
+  }
   return { text: s.unclear, cls: 'unclear' };
 }
 
@@ -410,7 +420,7 @@ function renderTools() {
   const tools = $('#tools');
   const html = FEATURES.filter((f) => f.slot !== 'chips').map((f) => f.tools?.(featureCtx) ?? '').join('');
   const scrolled = tools.scrollLeft;
-  tools.innerHTML = html;
+  setHtml(tools, html);
   tools.hidden = !html || state.outside;
   keepInView(tools, scrolled);
 }
@@ -455,6 +465,56 @@ for (const row of [$('#chips'), $('#tools')]) {
 }
 new ResizeObserver(() => { markEdges($('#chips')); markEdges($('#tools')); }).observe($('#chips'));
 
+/**
+ * Set a part of the page only when its HTML changed. A walk step or the minute tick rebuilds the list's state many
+ * times a minute and most parts come out the same: they keep their nodes, their scroll and the focus inside them.
+ */
+const lastHtml = new WeakMap<Element, string>();
+function setHtml(el: Element, html: string): boolean {
+  if (lastHtml.get(el) === html) return false;
+  el.innerHTML = html;
+  lastHtml.set(el, html);
+  return true;
+}
+
+/**
+ * The rows, matched to the ones on screen by place. A walk step changes distances and sometimes the order, the minute
+ * tick an hours line: a row that only moved keeps its node, a row whose distance changed gets only its distance, and a
+ * row is built again only when its other text changed. So a phone that walks does not rebuild a hundred rows every few
+ * seconds. A list mostly of new places is set in one go.
+ */
+type ShownRow = { id: string; html: string; dist: string; el: Element };
+let shownRows: ShownRow[] = [];
+const DIST_SLOT = '<span class="dist"></span>';
+const withDist = (html: string, dist: string) => html.replace(DIST_SLOT, `<span class="dist">${dist}</span>`);
+function renderRows(box: HTMLElement) {
+  const intact = box.children.length === shownRows.length && shownRows.every((r, i) => box.children[i] === r.el);
+  const old = new Map(intact ? shownRows.map((r) => [r.id, r]) : []);
+  const next = state.rows.slice(0, state.shown).map((r) => ({ id: r.place.id, html: rowHtml(r), dist: distanceHtml(r.distance) }));
+  const kept = next.filter((r) => old.get(r.id)?.html === r.html).length;
+  if (kept * 2 < next.length) {
+    box.innerHTML = next.map((r) => withDist(r.html, r.dist)).join('');
+    shownRows = next.map((r, i) => ({ ...r, el: box.children[i] }));
+    return;
+  }
+  const tpl = document.createElement('template');
+  shownRows = next.map((r, i) => {
+    const was = old.get(r.id);
+    let el: Element;
+    if (was && was.html === r.html) {
+      el = was.el;
+      if (was.dist !== r.dist) el.querySelector('.dist')!.innerHTML = r.dist;
+    } else {
+      tpl.innerHTML = withDist(r.html, r.dist);
+      el = tpl.content.firstElementChild!;
+    }
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] ?? null);
+    return { ...r, el };
+  });
+  while (box.children.length > next.length) box.lastElementChild!.remove();
+}
+
+/** A row without its distance: the distance goes into DIST_SLOT, so a walk step can change it alone. */
 function rowHtml(row: Row): string {
   const p = row.place;
   const label = kindLabel(p.kind, p.cat, state.ui);
@@ -467,7 +527,7 @@ function rowHtml(row: Row): string {
       <span class="disc">${categoryIcon(p.cat, 22, p.kind)}</span>
       <span class="txt"><span class="name"${title === p.name ? ' lang="hu"' : ''}>${esc(title)}</span>${subtitle ? `<span class="alt">${esc(subtitle)}</span>` : ''}
         <span class="meta">${p.name ? `<span class="kind">${esc(label)}</span>` : ''}${h ? `<span class="hours ${h.cls}">${esc(h.text)}</span>` : ''}${links.length ? `<span class="wiki" title="${esc(t().wikipedia)}"><span class="w">W</span>${links.map((l) => esc(l.lang.toUpperCase())).join(' · ')}</span>` : ''}</span></span>
-      <span class="dist">${distanceHtml(row.distance)}</span>
+      ${DIST_SLOT}
     </button>
   </li>`;
 }
@@ -503,12 +563,12 @@ function renderResults() {
     notice.hidden = false;
     notice.textContent = filtered() ? s.empty : s.emptyAll;
   } else notice.hidden = true;
-  list.innerHTML = state.rows.slice(0, state.shown).map(rowHtml).join('');
+  renderRows(list);
   if (userChange) { replay(list, 'settle'); userChange = false; }
   const rest = state.rows.length - state.shown;
-  $('#more').innerHTML = rest > 0 ? `<button type="button" class="pill" id="btn-more">${esc(s.showMore(Math.min(PAGE * 2, rest), rest))}</button>` : '';
+  setHtml($('#more'), rest > 0 ? `<button type="button" class="pill" id="btn-more">${esc(s.showMore(Math.min(PAGE * 2, rest), rest))}</button>` : '');
   renderNowNear();
-  $('#feature-notes').innerHTML = state.outside ? '' : FEATURES.map((f) => f.note?.(featureCtx) ?? '').join('');
+  setHtml($('#feature-notes'), state.outside ? '' : FEATURES.map((f) => f.note?.(featureCtx) ?? '').join(''));
   renderChips();
   renderTools();
   renderOrder();
@@ -534,7 +594,9 @@ function renderNowNear() {
       for (const r of state.rows) if (r.place.name && test(r) && (!best || byNearest(r, best) < 0)) best = r;
       return best;
     };
-    const isSight = (r: Row) => (r.place.cat === 'sights' || r.place.cat === 'culture') && hasWiki(r.place) && r.hours?.state !== 'closed';
+    // A sight OSM maps as one (a church, a monument, a museum) with an article. Not a "notable place", an article with
+    // no OSM place of its own: those are buildings and squares at best, and the card is the page's first offer.
+    const isSight = (r: Row) => (r.place.cat === 'sights' || r.place.cat === 'culture') && r.place.kind !== 'notable' && hasWiki(r.place) && r.hours?.state !== 'closed';
     let sight: Row | null = null;
     for (const r of state.rows) if (r.place.name && isSight(r) && r.distance <= SIGHT_CARD_M && (!sight || byRelevant(r, sight) < 0)) sight = r;
     for (const pick of [
@@ -547,7 +609,7 @@ function renderNowNear() {
   if (!picks.length) return;
   const s = t();
   box.querySelector('h2')!.textContent = s.nowNear;
-  box.querySelector('.nownear-cards')!.innerHTML = picks.map((r) => {
+  setHtml(box.querySelector('.nownear-cards')!, picks.map((r) => {
     const p = r.place;
     const label = kindLabel(p.kind, p.cat, state.ui);
     const { title } = displayName(p, state.ui, label);
@@ -558,7 +620,7 @@ function renderNowNear() {
       <span class="nn-name"${title === p.name ? ' lang="hu"' : ''}>${esc(title)}</span>
       ${h ? `<span class="hours open">${esc(h)}</span>` : links.length ? `<span class="wiki"><span class="w">W</span>${links.slice(0, 2).map((l) => esc(l.lang.toUpperCase())).join(' · ')}</span>` : ''}
     </button>`;
-  }).join('');
+  }).join(''));
 }
 
 function renderChips() {
@@ -567,15 +629,15 @@ function renderChips() {
   const all = `<button type="button" class="chip${state.active.size ? '' : ' on'}" data-cat="" aria-pressed="${!state.active.size}">${esc(s.all)}</button>`;
   const lead = FEATURES.filter((f) => f.slot === 'chips').map((f) => f.tools?.(featureCtx) ?? '').join('');
   const leadBox = $('#lead-tools');
-  leadBox.innerHTML = lead;
+  setHtml(leadBox, lead);
   leadBox.hidden = !lead;
   const scrolled = chips.scrollLeft;
-  chips.innerHTML = all + CATEGORIES.map((c) => {
+  setHtml(chips, all + CATEGORIES.map((c) => {
     const on = state.active.has(c);
     const n = state.counts[c] ?? 0;
     const onStyle = `${CHIP_ON[c]?.fill ? `;--cat-on:${CHIP_ON[c]!.fill}` : ''}${CHIP_ON[c]?.text ? `;--on-text:${CHIP_ON[c]!.text}` : ''}`;
     return `<button type="button" class="chip${on ? ' on' : ''}${n ? '' : ' zero'}" data-cat="${c}" aria-pressed="${on}" style="--cat:${CATEGORY_COLOR[c]}${onStyle}">${categoryIcon(c, 16)}<span>${esc(s.categories[c])}</span><em>${n}</em></button>`;
-  }).join('');
+  }).join(''));
   keepInView(chips, scrolled);
 }
 
@@ -745,6 +807,11 @@ let fellBack = false;
 let lookAway = false;
 /** Location was refused, and the user asked for it again: a second refusal points to the browser's settings. */
 let askedAgain = false;
+/**
+ * In pick-a-spot mode the note says what to do until the user has done it once: after the first tap or drag on the map
+ * only its buttons stay, so the note no longer covers the map it asks you to tap.
+ */
+let spotTouched = false;
 /** The phone's own estimate of how far off the last fix may be, in metres. */
 let accuracy = 0;
 const ROUGH_M = 100;
@@ -792,6 +859,7 @@ function gpsFailed(status: GpsStatus) {
 function goManual(c: LatLon, o: { zoom?: number; auto?: boolean; fit?: boolean } = {}) {
   fellBack = !!o.auto && state.gps !== 'denied';
   lookAway = false;
+  if (state.mode !== 'manual') spotTouched = false; // a fresh fall-back to pick-a-spot says again what to do
   state.mode = 'manual';
   enterResults();
   app.classList.add('manual');
@@ -806,6 +874,7 @@ function backToMe() {
     // Ask again: a phone that allows it this time takes over from the spot, as a late first fix does.
     if (state.gps === 'denied') askedAgain = true;
     fellBack = true;
+    spotTouched = false; // the answer to asking again is worth reading
     if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
     startGps();
     return;
@@ -832,11 +901,12 @@ function renderMapNote() {
   const rough = state.mode === 'gps' && state.gps === 'ok' && accuracy > ROUGH_M;
   let text = '';
   if (state.gps === 'locating' && state.mode !== 'manual') text = s.locating;
-  else if (state.mode === 'manual') text = state.gps === 'denied' ? (askedAgain ? s.deniedSettings : s.denied) : state.gps === 'unavailable' ? s.unavailable : s.manual;
+  else if (state.mode === 'manual' && !spotTouched) text = state.gps === 'denied' ? (askedAgain ? s.deniedSettings : s.denied) : state.gps === 'unavailable' ? s.unavailable : s.manual;
   else if (state.mode === 'gps' && lookAway) text = s.lookAway;
   else if (rough) text = s.rough(Math.round(accuracy / 50) * 50);
-  note.hidden = !text;
-  note.querySelector('p')!.textContent = text;
+  const p = note.querySelector('p')!;
+  p.textContent = text;
+  p.hidden = !text;
   const look = $('#btn-look');
   look.hidden = !(state.mode === 'gps' && (lookAway || rough));
   look.textContent = s.lookHere;
@@ -847,6 +917,8 @@ function renderMapNote() {
   me.hidden = !((state.mode === 'manual' && state.gps !== 'denied' && geo) || retry || (state.mode === 'gps' && lookAway));
   me.querySelector('span')!.textContent = retry ? s.tryLocation : s.backToMe;
   me.classList.toggle('retry', retry);
+  note.hidden = !text && look.hidden && me.hidden;
+  note.classList.toggle('buttons-only', !text);
   app.classList.toggle('look-away', state.mode === 'gps' && (lookAway || rough));
   // A rough fix draws how far off it may be, so the exact-looking dot is not taken at its word.
   if (rough && state.lastFix) {
@@ -860,6 +932,7 @@ function renderMapNote() {
 // In pick-a-spot mode a drag moves the spot.
 map.on('dragstart', () => {
   fellBack = false; // the user is choosing where to look
+  if (state.mode === 'manual' && !spotTouched) { spotTouched = true; renderMapNote(); }
   if (state.mode === 'gps' && !lookAway) { lookAway = true; renderMapNote(); }
 });
 map.on('zoomend', () => drawMap());
@@ -874,6 +947,7 @@ map.on('click', (e: L.LeafletMouseEvent) => {
   // Dragging the map is the deliberate way to look somewhere else, and in pick-a-spot mode a tap moves the spot.
   if (state.mode === 'gps') { if (state.selected) select(null); return; }
   fellBack = false;
+  spotTouched = true;
   map.panTo(e.latlng);
   renderMapNote();
 });

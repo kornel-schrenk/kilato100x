@@ -4,13 +4,12 @@
 import type { Feature } from './api.ts';
 
 const LABEL = { hu: 'Most nyitva', en: 'Open now' } as const;
-// With the switch on, the places whose hours are unknown or unclear are left out: the page says how many, so they are
-// not taken for closed.
+// With the switch on, the places whose hours are unknown or unclear are left out: one quiet line says how many, so they
+// are not taken for closed. The switch itself turns the filter off; the line takes no more room than one line of text.
 const LEFT_OUT = {
-  hu: (n: number) => `${n} helynek nincs vagy nem egyértelmű a nyitvatartása az OpenStreetMapen, ezek most nem látszanak.`,
-  en: (n: number) => `${n} more ${n === 1 ? 'place has' : 'places have'} no clear opening hours on OpenStreetMap and ${n === 1 ? 'is' : 'are'} left out.`,
+  hu: (n: number) => `${n} hely nyitvatartása nem ismert, ezek kimaradtak.`,
+  en: (n: number) => `${n} more without known hours ${n === 1 ? 'is' : 'are'} left out.`,
 } as const;
-const SHOW_ALL = { hu: 'Mutasd mind', en: 'Show all' } as const;
 let on = false;
 let lastOpen = 0;
 let lastUnknown = 0;
@@ -30,7 +29,7 @@ export const openNow: Feature = {
   note(ctx) {
     if (!on || !lastUnknown) return '';
     const ui = ctx.ui();
-    return `<p class="notice">${ctx.esc(LEFT_OUT[ui](lastUnknown))} <button type="button" class="pill" data-feature="open-now">${ctx.esc(SHOW_ALL[ui])}</button></p>`;
+    return `<p class="feature-note">${ctx.esc(LEFT_OUT[ui](lastUnknown))}</p>`;
   },
   onTool(_b, ctx) {
     on = !on;
